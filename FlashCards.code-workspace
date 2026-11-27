@@ -5,6 +5,7 @@
     },
   ],
   "settings": {
+    "claudeCode.preferredLocation": "sidebar",
     // Put every script in src/scripts/sh on PATH for the VS Code terminal.
     "terminal.integrated.env.linux": {
       "PATH": "${workspaceFolder}/src/scripts/sh:${env:PATH}",
