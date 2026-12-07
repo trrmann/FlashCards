@@ -30,6 +30,7 @@
     "test:deploy-gate": "node --test src/scripts/js/modules/tests/deployGateTest.mjs",
     "test:entries-import": "node --test src/scripts/js/modules/tests/entriesImportTest.mjs",
     "test:cleanup": "src/scripts/sh/local-db.sh run node src/scripts/js/modules/tests/schema-cleanup-test.mjs",
+    "test:sealed": "node --test src/scripts/js/modules/tests/sealedIdentityTest.mjs",
     "test:identity": "node src/scripts/js/modules/tests/remote-identity-gateway-test.mjs",
     "test:delay-login": "node src/scripts/js/modules/tests/delay-login-test.mjs",
     "test:deletion": "src/scripts/sh/local-db.sh run node src/scripts/js/modules/tests/user-deletion-test.mjs",
@@ -52,7 +53,8 @@
     "node-fetch": "^3.3.2",
     "pg": "^8.23.1",
     "platform-db": "git+https://github.com/trrmann/platform-db.git#v0.10.3",
-    "platform-framework": "github:trrmann/platform-framework#v0.37.0"
+    "platform-framework": "github:trrmann/platform-framework#v0.38.0",
+    "request-queue": "github:trrmann/request-queue#v0.28.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -13,6 +13,7 @@
 
 import express from 'express';
 import { IamClient, IamClientError, WebIdentity } from 'iam-service/client';
+import { HttpTransport, RequestQueue, RetryPolicy, TokenBucket } from 'request-queue';
 import { DelayTolerantIdentity } from 'platform-framework/identity';
 import { IdentityGateway, IdentityError } from './identityGateway.mjs';
 
@@ -61,15 +62,45 @@ export class RemoteIdentityGateway extends IdentityGateway {
   static SUMMARY_BATCH = 1000;
 
   /**
+   * The IAM client. With `fetch` (a SealedFetch on Render, task-474) its queue sends through that fetch, with the longer
+   * waits a sealed answer needs (it crosses the region link); without it, IamClient's own defaults apply.
+   */
+  static buildClient({ baseUrl, appKey, clientSecret, fetch }) {
+    if (!fetch) {
+      return new IamClient({ baseUrl, appKey, clientSecret });
+    }
+    const credentials = IamClient.prototype.credentialHeaders.bind({ appKey });
+    return new IamClient({
+      appKey,
+      clientSecret,
+      queue: new RequestQueue({
+        name: `iam-client:${appKey}`,
+        transport: new HttpTransport({
+          baseUrl,
+          timeoutMs: 150000,
+          headers: () => credentials(clientSecret),
+          fetch,
+        }),
+        rateLimiter: new TokenBucket({ capacity: 20, refillPerSecond: 10 }),
+        retryPolicy: new RetryPolicy({ baseDelayMs: 500, maxDelayMs: 5000 }),
+        maxWaitMs: 180000,
+        concurrency: 4,
+      }),
+    });
+  }
+
+  /**
    * @param {object} options
    * @param {string} [options.baseUrl] - IAM service URL
    * @param {string} [options.appKey]
    * @param {string} [options.clientSecret]
    * @param {IamClient} [options.client] - A ready client (tests)
+   * @param {typeof fetch} [options.fetch] - Sends the IAM calls instead of the global fetch (a SealedFetch on Render, task-474)
    */
-  constructor({ baseUrl, appKey = IdentityGateway.APP_KEY, clientSecret, client } = {}) {
+  constructor({ baseUrl, appKey = IdentityGateway.APP_KEY, clientSecret, client, fetch } = {}) {
     super();
-    this.client = client || new IamClient({ baseUrl, appKey, clientSecret });
+    this.client =
+      client || RemoteIdentityGateway.buildClient({ baseUrl, appKey, clientSecret, fetch });
     // iam-service's WebIdentity (extracted from this gateway) does sign-in and MFA on the same client and the
     // same session keys (iamTokens, iamMfa), so FlashCards keeps no copy of that logic.
     this.web = new WebIdentity({ client: this.client, appKey });
