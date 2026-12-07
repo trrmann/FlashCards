@@ -103,7 +103,8 @@ export class RemoteIdentityGateway extends IdentityGateway {
       client || RemoteIdentityGateway.buildClient({ baseUrl, appKey, clientSecret, fetch });
     // iam-service's WebIdentity (extracted from this gateway) does sign-in and MFA on the same client and the
     // same session keys (iamTokens, iamMfa), so FlashCards keeps no copy of that logic.
-    this.web = new WebIdentity({ client: this.client, appKey });
+    // Sealed (fetch given): IAM allows only sign-in and access paths there, so no wake ping.
+    this.web = new WebIdentity({ client: this.client, appKey, wake: !fetch });
     this.baseUrl = baseUrl;
     this.me = new ExpiringCache(this.constructor.CACHE_TTL_MS);
     this.display = new ExpiringCache(this.constructor.CACHE_TTL_MS);
