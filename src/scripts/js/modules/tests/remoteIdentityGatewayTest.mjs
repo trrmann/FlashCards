@@ -127,6 +127,26 @@ export class RemoteIdentityGatewayTest {
         !signedIn.session.iamTokens
     );
 
+    for (const status of [502, 503, 504]) {
+      const slow = this.gateway();
+      const kept = this.constructor.request({
+        userId: 'u1',
+        username: 'alice',
+        iamTokens: { access_token: 'old', refresh_token: 'r' },
+      });
+      slow.client.behavior.me = async () => {
+        throw new IamClientError(401, 'expired');
+      };
+      slow.client.behavior.refresh = async () => {
+        throw new IamClientError(status, 'service unwell');
+      };
+      const unwell = await this.constructor.errorOf(slow.gateway.currentUser(kept));
+      this.check(
+        `a refresh that fails with ${status} keeps the session (503, not signed out)`,
+        unwell?.status === 503 && kept.session.userId === 'u1' && !!kept.session.iamTokens
+      );
+    }
+
     const other = this.gateway();
     other.client.behavior.me = async () => {
       throw new IamClientError(403, 'forbidden');

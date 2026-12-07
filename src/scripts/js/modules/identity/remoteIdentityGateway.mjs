@@ -157,6 +157,13 @@ export class RemoteIdentityGateway extends IdentityGateway {
       if (!(error instanceof IamClientError)) {
         throw error;
       }
+      // Only a definitive refusal ends the session; a busy, slow or unreachable service must not log people out (task-471).
+      if (![400, 401, 403].includes(error.status)) {
+        throw new IdentityError(
+          503,
+          'The sign-in service is slow right now; your session is kept, try again shortly'
+        );
+      }
       this.constructor.signOut(req);
       throw new IdentityError(401, 'Session expired; please sign in again');
     }
