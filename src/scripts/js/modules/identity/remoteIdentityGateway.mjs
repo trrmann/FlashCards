@@ -13,7 +13,6 @@
 
 import express from 'express';
 import { IamClient, IamClientError, WebIdentity } from 'iam-service/client';
-import { HttpTransport, RequestQueue, RetryPolicy, TokenBucket } from 'request-queue';
 import { DelayTolerantIdentity } from 'platform-framework/identity';
 import { IdentityGateway, IdentityError } from './identityGateway.mjs';
 
@@ -62,30 +61,15 @@ export class RemoteIdentityGateway extends IdentityGateway {
   static SUMMARY_BATCH = 1000;
 
   /**
-   * The IAM client. With `fetch` (a SealedFetch on Render, task-474) its queue sends through that fetch, with the longer
-   * waits a sealed answer needs (it crosses the region link); without it, IamClient's own defaults apply.
+   * The IAM client. With `fetch` (a SealedFetch on Render, task-474) every call goes through it, with the longer waits a
+   * sealed answer needs (it crosses the region link); without it, IamClient's own defaults apply.
    */
   static buildClient({ baseUrl, appKey, clientSecret, fetch }) {
-    if (!fetch) {
-      return new IamClient({ baseUrl, appKey, clientSecret });
-    }
-    const credentials = IamClient.prototype.credentialHeaders.bind({ appKey });
     return new IamClient({
+      baseUrl,
       appKey,
       clientSecret,
-      queue: new RequestQueue({
-        name: `iam-client:${appKey}`,
-        transport: new HttpTransport({
-          baseUrl,
-          timeoutMs: 150000,
-          headers: () => credentials(clientSecret),
-          fetch,
-        }),
-        rateLimiter: new TokenBucket({ capacity: 20, refillPerSecond: 10 }),
-        retryPolicy: new RetryPolicy({ baseDelayMs: 500, maxDelayMs: 5000 }),
-        maxWaitMs: 180000,
-        concurrency: 4,
-      }),
+      ...(fetch ? { fetch, timeoutMs: 150000, maxWaitMs: 180000 } : {}),
     });
   }
 
