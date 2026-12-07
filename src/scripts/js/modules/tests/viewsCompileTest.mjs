@@ -11,8 +11,11 @@ const VIEWS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../
 function* files(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) yield* files(full);
-    else if (entry.name.endsWith('.ejs')) yield full;
+    if (entry.isDirectory()) {
+      yield* files(full);
+    } else if (entry.name.endsWith('.ejs')) {
+      yield full;
+    }
   }
 }
 
