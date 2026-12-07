@@ -143,6 +143,75 @@
         const statusDiv = document.getElementById('loginStatus');
 
         try {
+          let response = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            credentials: 'include',
+            body: JSON.stringify({ username, password }),
+          });
+
+          let data = await response.json();
+
+          // The sign-in service may be slow to answer: wait for it, and keep asking.
+          const waitedSince = Date.now();
+          while (response.status === 202) {
+            const seconds = Math.round((Date.now() - waitedSince) / 1000);
+            statusDiv.innerHTML =
+              seconds < 60
+                ? '<p>Waiting for the sign-in service...</p>'
+                : '<p>The sign-in service is slow to answer. You can leave this page open; it will sign you in when it does.</p>';
+            await new Promise((resolve) => setTimeout(resolve, data.retryAfterMs || 5000));
+            response = await fetch('/api/auth/login/pending', { credentials: 'include' });
+            data = await response.json();
+          }
+
+          if (response.ok) {
+            statusDiv.innerHTML = '<p class="success">Login successful! Redirecting...</p>';
+            setTimeout(() => {
+              // Redirect to last visited page, or default to /home
+              const redirectTo = data.redirectTo || '/home';
+              window.location.href = redirectTo;
+            }, 1000);
+          } else {
+            statusDiv.innerHTML = `<p class="error">Login failed: ${data.message}</p>`;
+          }
+        } catch (error) {
+          statusDiv.innerHTML = `<p class="error">An error occurred: ${error.message}</p>`;
+        }
+      });
+    </script>
+  <% } else { %>
+    <!-- Normal login form -->
+    <div class="login-container">
+      <h2>Login</h2>
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" required />
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" required />
+        </div>
+
+        <button type="submit" id="loginBtn">Login</button>
+      </form>
+
+      <div id="loginStatus"></div>
+    </div>
+
+    <script>
+      document.getElementById('loginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+        const statusDiv = document.getElementById('loginStatus');
+
+        try {
           const response = await fetch('/api/auth/login', {
             method: 'POST',
             headers: {

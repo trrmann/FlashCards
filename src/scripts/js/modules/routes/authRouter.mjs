@@ -25,12 +25,50 @@ class AuthRouter extends BaseRouter {
    */
   static async signIn(req, username, password) {
     const answer = await BaseRouter.identity(req).login(req, username, password);
+    return AuthRouter.complete(req, answer);
+  }
+
+  /** What follows an identity answer: the MFA step is pointed to, or FlashCards' session starts. */
+  static async complete(req, answer) {
     if (answer.mfa_required || answer.mfa_enrollment_required) {
       await AuthRouter.saveSession(req);
       return { mfa: answer.mfa_required ? 'verify' : 'enroll' };
     }
     await AuthRouter.startSession(req, answer);
     return answer;
+  }
+
+  /** The browser's answer to a finished sign-in (the same shape as an immediate one). */
+  static async signedInAnswer(req, res, user) {
+    if (user.mfa) {
+      return res.status(200).json({
+        status: 'success',
+        message: 'Enter your two-factor code',
+        redirectTo: AuthRouter.mfaPage(user.mfa),
+      });
+    }
+    const lastPage = await userSettingsService.getLastPageVisited(user.user_id);
+    return res.status(200).json({
+      status: 'success',
+      message: 'Login successful',
+      user: {
+        user_id: user.user_id,
+        username: user.username,
+        email: user.email,
+        full_name: user.full_name,
+      },
+      redirectTo: lastPage,
+    });
+  }
+
+  /** 202: the identity service has not answered yet; the page asks again (GET /api/auth/login/pending). */
+  static async waiting(req, res, retryAfterMs) {
+    await AuthRouter.saveSession(req);
+    return res.status(202).json({
+      status: 'pending',
+      message: 'Waiting for the sign-in service',
+      retryAfterMs,
+    });
   }
 
   /** Start FlashCards' session for a signed-in user (password sign-in, or the end of MFA). */
@@ -109,27 +147,33 @@ class AuthRouter extends BaseRouter {
           });
         }
 
-        const user = await AuthRouter.signIn(req, username, password);
-        if (user.mfa) {
-          return res.status(200).json({
-            status: 'success',
-            message: 'Enter your two-factor code',
-            redirectTo: AuthRouter.mfaPage(user.mfa),
-          });
+        const gateway = BaseRouter.identity(req);
+        if (typeof gateway.startLogin === 'function') {
+          const answer = await gateway.startLogin(req, username, password);
+          if (answer.pending) {
+            return await AuthRouter.waiting(req, res, answer.retryAfterMs);
+          }
+          return await AuthRouter.signedInAnswer(req, res, await AuthRouter.complete(req, answer));
         }
-        const lastPage = await userSettingsService.getLastPageVisited(user.user_id);
+        const user = await AuthRouter.signIn(req, username, password);
+        return await AuthRouter.signedInAnswer(req, res, user);
+      } catch (error) {
+        return IdentityGateway.respond(res, error, 'Login failed. Please try again.');
+      }
+    });
 
-        return res.status(200).json({
-          status: 'success',
-          message: 'Login successful',
-          user: {
-            user_id: user.user_id,
-            username: user.username,
-            email: user.email,
-            full_name: user.full_name,
-          },
-          redirectTo: lastPage,
-        });
+    /**
+     * GET /api/auth/login/pending
+     * The answer to a sign-in that was still waiting for the identity service (202 again until it comes)
+     */
+    router.get('/login/pending', async (req, res) => {
+      try {
+        const gateway = BaseRouter.identity(req);
+        const answer = await gateway.pendingLogin(req);
+        if (answer.pending) {
+          return await AuthRouter.waiting(req, res, answer.retryAfterMs);
+        }
+        return await AuthRouter.signedInAnswer(req, res, await AuthRouter.complete(req, answer));
       } catch (error) {
         return IdentityGateway.respond(res, error, 'Login failed. Please try again.');
       }

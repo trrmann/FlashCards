@@ -13,6 +13,7 @@
 
 import express from 'express';
 import { IamClient, IamClientError, WebIdentity } from 'iam-service/client';
+import { DelayTolerantIdentity } from 'platform-framework/identity';
 import { IdentityGateway, IdentityError } from './identityGateway.mjs';
 
 /** A small time-limited cache. */
@@ -76,6 +77,7 @@ export class RemoteIdentityGateway extends IdentityGateway {
     this.me = new ExpiringCache(this.constructor.CACHE_TTL_MS);
     this.display = new ExpiringCache(this.constructor.CACHE_TTL_MS);
     this.hasUsers = false;
+    this.waits = new DelayTolerantIdentity();
   }
 
   get mode() {
@@ -157,6 +159,57 @@ export class RemoteIdentityGateway extends IdentityGateway {
       this.forget(answer.user_id);
     }
     return answer;
+  }
+
+  /**
+   * Password sign-in that tolerates a slow identity service (IAM on shelondra answers through the queue, task-471): the
+   * answer, or `{ pending: true, retryAfterMs }` with the wait remembered in the session (`pendingLogin`), finished by
+   * `pendingLogin(req)`. The password is held only by the call in flight.
+   */
+  async startLogin(req, username, password) {
+    const answer = await this.waits.start(() => this.client.login(username, password));
+    if (answer.state === 'pending') {
+      req.session.pendingLogin = answer.id;
+      return { pending: true, retryAfterMs: answer.retryAfterMs };
+    }
+    return this.finishLogin(req, answer);
+  }
+
+  /** The answer to the sign-in the session is waiting for, or `{ pending: true }` again. */
+  async pendingLogin(req) {
+    const id = req.session?.pendingLogin;
+    if (!id) {
+      throw new IdentityError(401, 'No sign-in is waiting; please sign in again');
+    }
+    const answer = this.waits.result(id);
+    if (answer.state === 'pending') {
+      return { pending: true, retryAfterMs: answer.retryAfterMs };
+    }
+    delete req.session.pendingLogin;
+    if (answer.state === 'unknown') {
+      throw new IdentityError(401, 'The sign-in expired; please sign in again');
+    }
+    return this.finishLogin(req, answer);
+  }
+
+  /** Apply a finished identity call to the session: the user, or the MFA step the IAM asked for. */
+  finishLogin(req, answer) {
+    if (answer.state === 'failed') {
+      throw new IdentityError(answer.status, answer.message);
+    }
+    const reply = answer.value;
+    if (reply.mfa_required || reply.mfa_enrollment_required) {
+      delete req.session.iamTokens;
+      req.session.iamMfa = {
+        token: reply.mfa_token,
+        enroll: Boolean(reply.mfa_enrollment_required),
+        methods: reply.mfa_methods ?? ['totp', 'recovery'],
+      };
+      return reply.mfa_required ? { mfa_required: true } : { mfa_enrollment_required: true };
+    }
+    const user = this.web.signedIn(req, reply);
+    this.forget(user.user_id);
+    return user;
   }
 
   /** Impersonation's session side (iam-service's WebIdentity.impersonationRouter): the session switches users. */

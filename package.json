@@ -31,6 +31,7 @@
     "test:entries-import": "node --test src/scripts/js/modules/tests/entriesImportTest.mjs",
     "test:cleanup": "src/scripts/sh/local-db.sh run node src/scripts/js/modules/tests/schema-cleanup-test.mjs",
     "test:identity": "node src/scripts/js/modules/tests/remote-identity-gateway-test.mjs",
+    "test:delay-login": "node src/scripts/js/modules/tests/delay-login-test.mjs",
     "test:deletion": "src/scripts/sh/local-db.sh run node src/scripts/js/modules/tests/user-deletion-test.mjs",
     "test:own-login": "src/scripts/sh/local-db.sh run node src/scripts/js/modules/tests/own-login-test.mjs",
     "test:admin-page": "src/scripts/sh/local-db.sh run node src/scripts/js/modules/tests/admin-page-test.mjs",
@@ -50,7 +51,8 @@
     "iam-service": "git+https://github.com/trrmann/iam-service.git#v0.18.0",
     "node-fetch": "^3.3.2",
     "pg": "^8.23.1",
-    "platform-db": "git+https://github.com/trrmann/platform-db.git#v0.10.3"
+    "platform-db": "git+https://github.com/trrmann/platform-db.git#v0.10.3",
+    "platform-framework": "github:trrmann/platform-framework#v0.37.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
