@@ -1,0 +1,47 @@
+/** /api/delegates: the signed-in user decides who may manage their cards. */
+
+import express from 'express';
+import { BaseRouter } from './baseRouter.mjs';
+import { delegationService } from '../auth/delegationService.mjs';
+
+export class DelegatesRouter extends BaseRouter {
+  registerRoutes() {
+    const router = this.router;
+    const answer = (work) => async (req, res) => {
+      try {
+        const identity = BaseRouter.identity(req);
+        const ownerId = req.session.userId;
+        await work(identity, ownerId, req.body?.username);
+        const delegates = await delegationService.delegates(identity, ownerId);
+        return res.status(200).json({ status: 'success', delegates });
+      } catch (error) {
+        if (error.statusCode) {
+          return res.status(error.statusCode).json({ status: 'error', message: error.message });
+        }
+        console.error('Delegates error:', error.message);
+        return res.status(500).json({ status: 'error', message: 'Failed to manage access' });
+      }
+    };
+
+    router.get(
+      '/',
+      this.requireAuth,
+      answer(async () => {})
+    );
+    router.post(
+      '/',
+      this.requireAuth,
+      express.json(),
+      answer((identity, ownerId, name) => delegationService.allow(identity, ownerId, name))
+    );
+    router.post(
+      '/remove',
+      this.requireAuth,
+      express.json(),
+      answer((identity, ownerId, name) => delegationService.withdraw(identity, ownerId, name))
+    );
+  }
+}
+
+export const delegatesRouter = new DelegatesRouter().router;
+export default delegatesRouter;

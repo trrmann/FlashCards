@@ -6,13 +6,50 @@
 import express from 'express';
 import { BaseRouter } from './baseRouter.mjs';
 import { CardLabelChange } from '../domain/cardLabelChange.mjs';
+import { CardDelegation } from '../domain/cardDelegation.mjs';
+import { delegationService } from '../auth/delegationService.mjs';
 import { entriesService } from '../auth/entriesService.mjs';
 import { userSettingsService } from '../auth/userSettingsService.mjs';
 import { mediaArchiveService } from '../auth/mediaArchiveService.mjs';
 
 class EntriesRouter extends BaseRouter {
+  /** Whose cards a request is about: the signed-in user, or the owner they act for. */
+  static cardOwner(req) {
+    return req.cardOwnerId ?? req.session.userId;
+  }
+
+  /** `?onBehalfOf=<username>`: only for the permitted operations, and only with the owner's grant. */
+  async #actFor(req, res, next) {
+    const username = req.query[CardDelegation.PARAMETER];
+    if (username === undefined) {
+      return next();
+    }
+    const refuse = (status, message) => res.status(status).json({ status: 'error', message });
+    if (!req.session.userId) {
+      return refuse(401, 'Not authenticated');
+    }
+    if (typeof username !== 'string' || !CardDelegation.allows(req.method, req.path)) {
+      return refuse(403, 'That cannot be done on behalf of another user');
+    }
+    try {
+      req.cardOwnerId = await delegationService.ownerFor(
+        BaseRouter.identity(req),
+        req.session.userId,
+        username
+      );
+    } catch (error) {
+      if (error.statusCode) {
+        return refuse(error.statusCode, error.message);
+      }
+      console.error('Delegation check error:', error.message);
+      return refuse(500, 'Failed to check the permission');
+    }
+    return next();
+  }
+
   registerRoutes() {
     const router = this.router;
+    router.use((req, res, next) => this.#actFor(req, res, next));
 
     /**
      * POST /api/entries
@@ -26,7 +63,7 @@ class EntriesRouter extends BaseRouter {
       router.post(`/labels/${action}`, this.requireAuth, express.json(), async (req, res) => {
         try {
           const updated = await entriesService.relabelFlashcards(
-            req.session.userId,
+            this.constructor.cardOwner(req),
             read(req.body)
           );
           return res.status(200).json({ status: 'success', updated });
@@ -82,8 +119,8 @@ class EntriesRouter extends BaseRouter {
           (Array.isArray(options)
             ? options.reduce((sum, option) => sum + (option?.media?.length || 0), 0)
             : 0);
-        const used = await entriesService.getStorageUsage(req.session.userId);
-        const limit = await userSettingsService.getStorageLimit(req.session.userId);
+        const used = await entriesService.getStorageUsage(this.constructor.cardOwner(req));
+        const limit = await userSettingsService.getStorageLimit(this.constructor.cardOwner(req));
         if (limit !== null && used + payloadBytes > limit) {
           return res.status(413).json({
             status: 'error',
@@ -92,7 +129,7 @@ class EntriesRouter extends BaseRouter {
         }
 
         const flashcard = await entriesService.createFlashcard(
-          req.session.userId,
+          this.constructor.cardOwner(req),
           question || '',
           answer,
           lesson || null,
@@ -141,9 +178,12 @@ class EntriesRouter extends BaseRouter {
         // Use filtered query if filters provided, otherwise get all
         let flashcards;
         if (Object.keys(filters).length > 0) {
-          flashcards = await entriesService.getUserFlashcardsFiltered(req.session.userId, filters);
+          flashcards = await entriesService.getUserFlashcardsFiltered(
+            this.constructor.cardOwner(req),
+            filters
+          );
         } else {
-          flashcards = await entriesService.getUserFlashcards(req.session.userId);
+          flashcards = await entriesService.getUserFlashcards(this.constructor.cardOwner(req));
         }
 
         return res.status(200).json({
@@ -688,7 +728,7 @@ class EntriesRouter extends BaseRouter {
 
         const flashcard = await entriesService.getFlashcard(
           req.params.flashcardId,
-          req.session.userId
+          this.constructor.cardOwner(req)
         );
 
         if (!flashcard) {
@@ -715,13 +755,20 @@ class EntriesRouter extends BaseRouter {
           return res.status(401).json({ status: 'error', message: 'Not authenticated' });
         }
 
+        if (req.cardOwnerId && req.body.is_private !== undefined) {
+          return res.status(403).json({
+            status: 'error',
+            message: 'That cannot be done on behalf of another user',
+          });
+        }
+
         if (Array.isArray(req.body.options)) {
           entriesService.validateOptionForms(req.body.options);
         }
 
         const updated = await entriesService.updateFlashcard(
           req.params.flashcardId,
-          req.session.userId,
+          this.constructor.cardOwner(req),
           req.body
         );
 
@@ -736,7 +783,7 @@ class EntriesRouter extends BaseRouter {
           await entriesService.replaceFlashcardOptions(
             req.params.flashcardId,
             req.body.options,
-            req.session.userId
+            this.constructor.cardOwner(req)
           );
         }
 
@@ -1119,7 +1166,7 @@ class EntriesRouter extends BaseRouter {
           return res.status(401).json({ status: 'error', message: 'Not authenticated' });
         }
 
-        const classes = await entriesService.getDistinctClasses(req.session.userId);
+        const classes = await entriesService.getDistinctClasses(this.constructor.cardOwner(req));
 
         return res.status(200).json({
           status: 'success',
@@ -1141,7 +1188,7 @@ class EntriesRouter extends BaseRouter {
           return res.status(401).json({ status: 'error', message: 'Not authenticated' });
         }
 
-        const lessons = await entriesService.getDistinctLessons(req.session.userId);
+        const lessons = await entriesService.getDistinctLessons(this.constructor.cardOwner(req));
 
         return res.status(200).json({
           status: 'success',
@@ -1163,7 +1210,9 @@ class EntriesRouter extends BaseRouter {
           return res.status(401).json({ status: 'error', message: 'Not authenticated' });
         }
 
-        const categories = await entriesService.getDistinctCategories(req.session.userId);
+        const categories = await entriesService.getDistinctCategories(
+          this.constructor.cardOwner(req)
+        );
 
         return res.status(200).json({
           status: 'success',
@@ -1189,7 +1238,7 @@ class EntriesRouter extends BaseRouter {
 
         const lessons = await entriesService.getDistinctLessonsForClass(
           className,
-          req.session.userId
+          this.constructor.cardOwner(req)
         );
 
         return res.status(200).json({

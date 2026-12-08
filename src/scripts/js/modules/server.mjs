@@ -44,6 +44,7 @@ import adminRouter from './routes/adminRouter.mjs';
 import systemRouter from './routes/systemRouter.mjs';
 import navigationRouter from './routes/navigationRouter.mjs';
 import entriesRouter from './routes/entriesRouter.mjs';
+import delegatesRouter from './routes/delegatesRouter.mjs';
 import practiceRouter from './routes/practiceRouter.mjs';
 import quizRouter from './routes/quizRouter.mjs';
 
@@ -391,6 +392,9 @@ export class Server {
 
     // Entries/Flashcards routes (CRUD and sharing)
     app.use('/api/entries', entriesRouter);
+
+    // Who may manage the signed-in user's cards
+    app.use('/api/delegates', delegatesRouter);
 
     // Practice Study routes (Leitner system)
     app.use('/practice', practiceRouter);

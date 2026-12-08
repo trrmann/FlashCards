@@ -290,6 +290,19 @@ export class RemoteIdentityGateway extends IdentityGateway {
     return count;
   }
 
+  /** The application's own resource grants in the IAM (card delegation). */
+  async resourceGrants(query) {
+    return (await this.client.listResourceGrants(query)).grants;
+  }
+
+  grantResource(grant) {
+    return this.client.grantResource(grant);
+  }
+
+  revokeResourceGrant(grantId, revokedBy) {
+    return this.client.revokeResourceGrant(grantId, { revoked_by: revokedBy });
+  }
+
   async lookupUser(username) {
     try {
       return (await this.client.lookupUser(String(username))).user;
