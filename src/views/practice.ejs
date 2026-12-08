@@ -40,9 +40,9 @@
               class="progress-fill progress-w<%= Math.min(100, Math.max(0, Math.round(((summary.practiceAttempts / summary.dueTodayCount) * 100) / 5) * 5)) %>"
             ></div>
           </div>
-          <% if (streak > 0) { %>
-          <div class="streak">🔥 <%= streak %> Correct in a Row!</div>
-          <% } %>
+          <div id="streak" class="streak<%= streak > 0 ? '' : ' hidden' %>">
+            🔥 <span id="streak-count"><%= streak %></span> Correct in a Row!
+          </div>
         </div>
       </div>
 
@@ -236,6 +236,10 @@
           }
 
           const data = await response.json();
+          if (data.status === 'success' && typeof data.streak === 'number') {
+            document.getElementById('streak-count').textContent = data.streak;
+            document.getElementById('streak').classList.toggle('hidden', data.streak === 0);
+          }
           if (data.status === 'success' && data.stats) {
             // Update the dashboard stats (box counts and accuracy)
             const dashboardCards = document.querySelectorAll('.dashboard:first-of-type .stats-card .number');

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ejs from 'ejs';
+import { appSiteData } from '../appSiteData.mjs';
 
 /** Every EJS view must compile: a syntax slip makes its page fail on the server (the login page did, task-474). */
 const VIEWS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../views');
@@ -50,3 +51,9 @@ for (const file of files(VIEWS)) {
     );
   });
 }
+
+test('the heading and footer name the owner with a possessive s', () => {
+  const site = new appSiteData();
+  site.setName('Pat Jones');
+  assert.equal(site.getSiteTitle(), "Home - Pat Jones's personal Flash Card Service.");
+});
