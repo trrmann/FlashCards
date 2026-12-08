@@ -1,0 +1,2670 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "FlashCards API",
+    "version": "1.0.0",
+    "description": "## Maintaining FlashCards through its API\n\nThis guide is for a person or an AI agent. Every answer is JSON with `status` (`success`, `error`, `pending` or `starting`) unless stated otherwise.\n\n### Where it runs\n- Production: `https://flashcards-98g4.onrender.com` (Render free plan). After a quiet period the first call can take about a minute. Call `GET /api/health` first: `200` means ready, and `version` is the deployed commit.\n- `503` with `status: starting` means the app is still preparing its database: wait the `Retry-After` seconds and repeat.\n\n### Two ways to authenticate\n1. **Signed-in session (a person's account).** `POST /api/auth/login` with `username` and `password`, and keep the `connect.sid` cookie. The identity service runs elsewhere and may be slow: on `202 pending`, repeat `GET /api/auth/login/pending` until it answers `200` or `401`. An account with MFA finishes at `/api/auth/mfa`. In this page, run the login with \"Try it out\" and later calls use the same session.\n2. **App token (a service account, no person, no password).** Send `Authorization: Bearer iamsa_...`. It works **only** on the backup routes marked \"app token\". The platform owner issues one with `iam-service-account setup-backup flashcards`. Never put a token in a URL, a log, a document or a repository.\n\nRights: `backup.export` / `backup.import` for FlashCards data, `identity.backup.export` / `.import` for the users part. Administrator routes need a session of a FlashCards administrator.\n\n### Routine maintenance\n| Job | Calls |\n| --- | --- |\n| Is it healthy, which version | `GET /api/health`, `GET /api/system/database-status` |\n| Database expiry warning | `GET /api/system/db-expiration-warning` |\n| Back up | `GET /api/admin/backup/download` (data) and `GET /api/admin/backup/download-media` (ZIP); keep both together |\n| Restore | `POST /api/admin/backup/import`: updates and adds records, deletes nothing |\n| Remove data of deleted users | `GET /api/admin/maintenance/orphans` (dry run), then `POST` |\n| One person's storage or practice progress | `PUT /api/admin/users/{userId}/storage-limit`, `POST /api/admin/users/{userId}/reset-stats` |\n\n### Limits on the Render deployment\nRender reaches the identity service (IAM) only for sign-in and the signed-in user's own account.\n- **User administration** (`/api/admin/users` listing, creating, enabling, disabling, deleting, visibility, promote and demote) and the organization routes under `/api/iam` are refused there. Use the IAM administration site, `https://iam.theroseinc.net`.\n- **Backups that include the users part** are refused there too: this affects a platform administrator and an app token holding `identity.backup.export`. The identity data is backed up nightly with the platform database.\n\n### Care\nAsk the owner before anything that deletes or overwrites (delete, import, reset, orphan removal), and take a backup first. Source and design notes: https://github.com/trrmann/FlashCards (`documents/`)."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "connect.sid",
+        "description": "Set by POST /api/auth/login"
+      },
+      "appToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "A service account's iamsa_ token; backup routes only"
+      }
+    }
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": ["Health and setup"],
+        "summary": "Ready check and deployed commit (503 while not ready)",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/system/setup-status": {
+      "get": {
+        "tags": ["Health and setup"],
+        "summary": "Whether the install already has its first user",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/system/initial-setup": {
+      "post": {
+        "tags": ["Health and setup"],
+        "summary": "Create the first administrator of an empty install (403 afterwards)",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "passwordConfirm": {
+                    "type": "string"
+                  },
+                  "fullName": {
+                    "type": "string"
+                  }
+                },
+                "required": ["username", "email", "password", "passwordConfirm"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "A field is missing or invalid"
+          }
+        }
+      }
+    },
+    "/api/system/database-status": {
+      "get": {
+        "tags": ["Health and setup"],
+        "summary": "Database connection and table state",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/system/db-expiration-warning": {
+      "get": {
+        "tags": ["Health and setup"],
+        "summary": "Warning when the database is close to expiring",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "tags": ["Sign-in"],
+        "summary": "Create an account",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "passwordConfirm": {
+                    "type": "string"
+                  },
+                  "fullName": {
+                    "type": "string"
+                  },
+                  "invitation": {
+                    "type": "string"
+                  }
+                },
+                "required": ["username", "email", "password", "passwordConfirm"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "A field is missing or invalid"
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": ["Sign-in"],
+        "summary": "Sign in; 202 means pending (poll /api/auth/login/pending)",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": ["username", "password"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "A field is missing or invalid"
+          }
+        }
+      }
+    },
+    "/api/auth/login/pending": {
+      "get": {
+        "tags": ["Sign-in"],
+        "summary": "Result of a sign-in still waiting for the identity service",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": ["Sign-in"],
+        "summary": "End the session",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/auth/current": {
+      "get": {
+        "tags": ["Sign-in"],
+        "summary": "The signed-in user",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/users/profile": {
+      "get": {
+        "tags": ["Own account"],
+        "summary": "Profile",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      },
+      "put": {
+        "tags": ["Own account"],
+        "summary": "Change name and email",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  }
+                },
+                "required": ["email"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "400": {
+            "description": "A field is missing or invalid"
+          }
+        }
+      }
+    },
+    "/api/users/password": {
+      "put": {
+        "tags": ["Own account"],
+        "summary": "Change the password",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": ["password"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "400": {
+            "description": "A field is missing or invalid"
+          }
+        }
+      }
+    },
+    "/api/users/visibility": {
+      "put": {
+        "tags": ["Own account"],
+        "summary": "Appear in the share directory or not",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "isPublic": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["isPublic"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "400": {
+            "description": "A field is missing or invalid"
+          }
+        }
+      }
+    },
+    "/api/users/directory": {
+      "get": {
+        "tags": ["Own account"],
+        "summary": "People cards can be shared with",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/navigation/track": {
+      "post": {
+        "tags": ["Own account"],
+        "summary": "Record the page visited",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "string"
+                  }
+                },
+                "required": ["page"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "400": {
+            "description": "A field is missing or invalid"
+          }
+        }
+      }
+    },
+    "/api/navigation/last-page": {
+      "get": {
+        "tags": ["Own account"],
+        "summary": "Last page visited",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/entries": {
+      "get": {
+        "tags": ["Cards"],
+        "summary": "The user's cards, optionally filtered",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "class",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lesson",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      },
+      "post": {
+        "tags": ["Cards"],
+        "summary": "Create a card (question is optional for an audio question)",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "type": "string"
+                  },
+                  "answer": {
+                    "type": "string"
+                  },
+                  "lesson": {
+                    "type": "string"
+                  },
+                  "category": {
+                    "type": "string"
+                  },
+                  "class": {
+                    "type": "string"
+                  },
+                  "questionType": {
+                    "type": "string"
+                  },
+                  "lang": {
+                    "type": "string"
+                  },
+                  "answerLang": {
+                    "type": "string"
+                  },
+                  "answerMode": {
+                    "type": "string"
+                  },
+                  "questionBlock": {
+                    "type": "object"
+                  },
+                  "answerBlock": {
+                    "type": "object"
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                },
+                "required": ["answer"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "400": {
+            "description": "A field is missing or invalid"
+          }
+        }
+      }
+    },
+    "/api/entries/{flashcardId}": {
+      "get": {
+        "tags": ["Cards"],
+        "summary": "One card",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "flashcardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      },
+      "put": {
+        "tags": ["Cards"],
+        "summary": "Change a card",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "flashcardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "type": "string"
+                  },
+                  "answer": {
+                    "type": "string"
+                  },
+                  "lesson": {
+                    "type": "string"
+                  },
+                  "category": {
+                    "type": "string"
+                  },
+                  "class": {
+                    "type": "string"
+                  },
+                  "questionType": {
+                    "type": "string"
+                  },
+                  "lang": {
+                    "type": "string"
+                  },
+                  "answerLang": {
+                    "type": "string"
+                  },
+                  "answerMode": {
+                    "type": "string"
+                  },
+                  "questionBlock": {
+                    "type": "object"
+                  },
+                  "answerBlock": {
+                    "type": "object"
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "400": {
+            "description": "A field is missing or invalid"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Cards"],
+        "summary": "Delete a card",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "flashcardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/entries/{flashcardId}/options": {
+      "get": {
+        "tags": ["Cards"],
+        "summary": "A card's answer options",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "flashcardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/entries/export": {
+      "get": {
+        "tags": ["Cards"],
+        "summary": "Export cards as JSON",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "class",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lesson",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/entries/export/media": {
+      "get": {
+        "tags": ["Cards"],
+        "summary": "The export's media as a ZIP",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "class",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lesson",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/entries/import": {
+      "post": {
+        "tags": ["Cards"],
+        "summary": "Import an export; mediaArchive is the ZIP as base64",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "entries": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "mediaArchive": {
+                    "type": "string"
+                  }
+                },
+                "required": ["entries"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "400": {
+            "description": "A field is missing or invalid"
+          }
+        }
+      }
+    },
+    "/api/entries/storage": {
+      "get": {
+        "tags": ["Cards"],
+        "summary": "Storage used and the limit",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/entries/metadata/classes": {
+      "get": {
+        "tags": ["Cards"],
+        "summary": "The user's classes",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/entries/metadata/lessons": {
+      "get": {
+        "tags": ["Cards"],
+        "summary": "The user's lessons",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/entries/metadata/categories": {
+      "get": {
+        "tags": ["Cards"],
+        "summary": "The user's categories",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/entries/metadata/lessons/{className}": {
+      "get": {
+        "tags": ["Cards"],
+        "summary": "Lessons of one class",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "className",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/entries/public": {
+      "get": {
+        "tags": ["Sharing"],
+        "summary": "Public cards of others",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/entries/public/removed": {
+      "get": {
+        "tags": ["Sharing"],
+        "summary": "Public cards the user removed",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/entries/public/{flashcardId}/remove": {
+      "post": {
+        "tags": ["Sharing"],
+        "summary": "Remove one public card for this user",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "flashcardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/entries/public/remove-batch": {
+      "post": {
+        "tags": ["Sharing"],
+        "summary": "Remove several public cards for this user",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "flashcardIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["flashcardIds"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "400": {
+            "description": "A field is missing or invalid"
+          }
+        }
+      }
+    },
+    "/api/entries/public/{flashcardId}/restore": {
+      "post": {
+        "tags": ["Sharing"],
+        "summary": "Restore one public card for this user",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "flashcardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/entries/public/restore-batch": {
+      "post": {
+        "tags": ["Sharing"],
+        "summary": "Restore several public cards for this user",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "flashcardIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["flashcardIds"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "400": {
+            "description": "A field is missing or invalid"
+          }
+        }
+      }
+    },
+    "/api/entries/visibility-batch": {
+      "post": {
+        "tags": ["Sharing"],
+        "summary": "Make cards private or public",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "flashcardIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "isPrivate": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["flashcardIds", "isPrivate"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "400": {
+            "description": "A field is missing or invalid"
+          }
+        }
+      }
+    },
+    "/api/entries/share-batch": {
+      "post": {
+        "tags": ["Sharing"],
+        "summary": "Share cards with people",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "flashcardIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "recipientUsernames": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["flashcardIds", "recipientUsernames"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "400": {
+            "description": "A field is missing or invalid"
+          }
+        }
+      }
+    },
+    "/api/entries/{flashcardId}/share": {
+      "post": {
+        "tags": ["Sharing"],
+        "summary": "Share one card",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "flashcardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "recipientUsername": {
+                    "type": "string"
+                  }
+                },
+                "required": ["recipientUsername"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "400": {
+            "description": "A field is missing or invalid"
+          }
+        }
+      }
+    },
+    "/api/entries/{flashcardId}/revoke": {
+      "post": {
+        "tags": ["Sharing"],
+        "summary": "Stop sharing one card with a person",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "flashcardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "recipientId": {
+                    "type": "string"
+                  }
+                },
+                "required": ["recipientId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "400": {
+            "description": "A field is missing or invalid"
+          }
+        }
+      }
+    },
+    "/api/entries/shares/{shareId}/accept": {
+      "post": {
+        "tags": ["Sharing"],
+        "summary": "Accept a share",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shareId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/entries/shares/{shareId}/reject": {
+      "post": {
+        "tags": ["Sharing"],
+        "summary": "Reject a share",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shareId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/entries/shares/pending": {
+      "get": {
+        "tags": ["Sharing"],
+        "summary": "Shares waiting for an answer",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/entries/shares/accepted": {
+      "get": {
+        "tags": ["Sharing"],
+        "summary": "Accepted shares",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/entries/shared-by-me": {
+      "get": {
+        "tags": ["Sharing"],
+        "summary": "Cards this user shared",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/practice": {
+      "get": {
+        "tags": ["Practice"],
+        "summary": "The practice page (HTML)",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/practice/daily": {
+      "get": {
+        "tags": ["Practice"],
+        "summary": "Cards due today",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/practice/next": {
+      "get": {
+        "tags": ["Practice"],
+        "summary": "Next card; catchUp=true takes any card",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "catchUp",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "class",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lesson",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/practice/answer": {
+      "post": {
+        "tags": ["Practice"],
+        "summary": "Record an answer (moves the card between boxes)",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "flashcardId": {
+                    "type": "string"
+                  },
+                  "selectedAnswer": {
+                    "type": "string"
+                  },
+                  "isCorrect": {
+                    "type": "boolean"
+                  },
+                  "sessionStartTime": {
+                    "type": "string"
+                  },
+                  "filterClass": {
+                    "type": "string"
+                  },
+                  "filterLesson": {
+                    "type": "string"
+                  },
+                  "filterCategory": {
+                    "type": "string"
+                  }
+                },
+                "required": ["flashcardId", "selectedAnswer", "isCorrect"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "400": {
+            "description": "A field is missing or invalid"
+          }
+        }
+      }
+    },
+    "/api/practice/dashboard": {
+      "get": {
+        "tags": ["Practice"],
+        "summary": "Study dashboard",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/practice/stats": {
+      "get": {
+        "tags": ["Practice"],
+        "summary": "Practice statistics",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "class",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lesson",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/practice/schedule": {
+      "get": {
+        "tags": ["Practice"],
+        "summary": "Review schedule",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/practice/summary": {
+      "get": {
+        "tags": ["Practice"],
+        "summary": "Summary",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "class",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lesson",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/practice/difficulty/update-single": {
+      "post": {
+        "tags": ["Practice"],
+        "summary": "Recalculate one card's difficulty",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "flashcardId": {
+                    "type": "string"
+                  }
+                },
+                "required": ["flashcardId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "400": {
+            "description": "A field is missing or invalid"
+          }
+        }
+      }
+    },
+    "/api/practice/difficulty/update-batch": {
+      "post": {
+        "tags": ["Practice"],
+        "summary": "Recalculate difficulty, optionally for a lesson",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "lesson": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "400": {
+            "description": "A field is missing or invalid"
+          }
+        }
+      }
+    },
+    "/api/practice/difficulty/stats": {
+      "get": {
+        "tags": ["Practice"],
+        "summary": "Difficulty statistics",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/quiz/start": {
+      "post": {
+        "tags": ["Quiz"],
+        "summary": "Start a quiz",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "class",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lesson",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/quiz/{quizId}/submit": {
+      "post": {
+        "tags": ["Quiz"],
+        "summary": "Submit answers; each has is_correct",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "quizId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "answers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                },
+                "required": ["answers"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "400": {
+            "description": "A field is missing or invalid"
+          }
+        }
+      }
+    },
+    "/api/quiz/history": {
+      "get": {
+        "tags": ["Quiz"],
+        "summary": "Past quizzes",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/quiz/{quizId}/results": {
+      "get": {
+        "tags": ["Quiz"],
+        "summary": "One quiz's results",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "quizId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/quiz/metadata/classes": {
+      "get": {
+        "tags": ["Quiz"],
+        "summary": "The classes available to quiz",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/quiz/metadata/lessons": {
+      "get": {
+        "tags": ["Quiz"],
+        "summary": "The lessons available to quiz",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/quiz/metadata/categories": {
+      "get": {
+        "tags": ["Quiz"],
+        "summary": "The categories available to quiz",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/quiz/metadata/lessons/{className}": {
+      "get": {
+        "tags": ["Quiz"],
+        "summary": "Lessons of one class",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "className",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          }
+        }
+      }
+    },
+    "/api/admin/maintenance/orphans": {
+      "get": {
+        "tags": ["Administration: maintenance"],
+        "summary": "Data of users the identity service no longer knows (dry run)",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "403": {
+            "description": "Not an administrator, or the right is not held"
+          }
+        }
+      },
+      "post": {
+        "tags": ["Administration: maintenance"],
+        "summary": "Remove that data (409 if more than a quarter of users would go)",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "403": {
+            "description": "Not an administrator, or the right is not held"
+          }
+        }
+      }
+    },
+    "/api/admin/users/{userId}/storage-limit": {
+      "put": {
+        "tags": ["Administration: maintenance"],
+        "summary": "Set a user's storage quota",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "maxBytes": {
+                    "type": "integer"
+                  }
+                },
+                "required": ["maxBytes"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "403": {
+            "description": "Not an administrator, or the right is not held"
+          },
+          "400": {
+            "description": "A field is missing or invalid"
+          }
+        }
+      }
+    },
+    "/api/admin/users/{userId}/reset-stats": {
+      "post": {
+        "tags": ["Administration: maintenance"],
+        "summary": "Reset another user's practice progress",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "403": {
+            "description": "Not an administrator, or the right is not held"
+          }
+        }
+      }
+    },
+    "/api/admin/backup/access": {
+      "get": {
+        "tags": ["Administration: backup"],
+        "summary": "Who the caller is for backups (app token or administrator): a safe way to test a token",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "appToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "403": {
+            "description": "Not an administrator, or the right is not held"
+          }
+        }
+      }
+    },
+    "/api/admin/backup/download": {
+      "get": {
+        "tags": ["Administration: backup"],
+        "summary": "Download the data as a JSON file (app token or administrator)",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "appToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "403": {
+            "description": "Not an administrator, or the right is not held"
+          }
+        }
+      }
+    },
+    "/api/admin/backup/download-media": {
+      "get": {
+        "tags": ["Administration: backup"],
+        "summary": "Download the media as a ZIP (app token or administrator)",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "appToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "403": {
+            "description": "Not an administrator, or the right is not held"
+          }
+        }
+      }
+    },
+    "/api/admin/backup/import": {
+      "post": {
+        "tags": ["Administration: backup"],
+        "summary": "Restore: update and add, delete nothing (app token or administrator)",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "appToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "backup": {
+                    "type": "object"
+                  },
+                  "mediaArchive": {
+                    "type": "string"
+                  }
+                },
+                "required": ["backup"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "403": {
+            "description": "Not an administrator, or the right is not held"
+          },
+          "400": {
+            "description": "A field is missing or invalid"
+          }
+        }
+      }
+    },
+    "/api/admin/backup/export": {
+      "get": {
+        "tags": ["Administration: backup"],
+        "summary": "The backup inside a JSON answer (administrator session)",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "403": {
+            "description": "Not an administrator, or the right is not held"
+          }
+        }
+      }
+    },
+    "/api/admin/backup/history": {
+      "get": {
+        "tags": ["Administration: backup"],
+        "summary": "Past imports and exports",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "403": {
+            "description": "Not an administrator, or the right is not held"
+          }
+        }
+      }
+    },
+    "/api/admin/users": {
+      "get": {
+        "tags": ["Administration: users (not on Render)"],
+        "summary": "List users",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "403": {
+            "description": "Not an administrator, or the right is not held"
+          }
+        }
+      },
+      "post": {
+        "tags": ["Administration: users (not on Render)"],
+        "summary": "Create a user",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "fullName": {
+                    "type": "string"
+                  },
+                  "isPublic": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["username", "email", "password"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "403": {
+            "description": "Not an administrator, or the right is not held"
+          },
+          "400": {
+            "description": "A field is missing or invalid"
+          }
+        }
+      }
+    },
+    "/api/admin/users/{userId}": {
+      "get": {
+        "tags": ["Administration: users (not on Render)"],
+        "summary": "One user",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "403": {
+            "description": "Not an administrator, or the right is not held"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Administration: users (not on Render)"],
+        "summary": "Delete a user and their data",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "403": {
+            "description": "Not an administrator, or the right is not held"
+          }
+        }
+      }
+    },
+    "/api/admin/users/{userId}/enable": {
+      "post": {
+        "tags": ["Administration: users (not on Render)"],
+        "summary": "Enable a user",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "403": {
+            "description": "Not an administrator, or the right is not held"
+          }
+        }
+      }
+    },
+    "/api/admin/users/{userId}/disable": {
+      "post": {
+        "tags": ["Administration: users (not on Render)"],
+        "summary": "Disable a user",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "403": {
+            "description": "Not an administrator, or the right is not held"
+          }
+        }
+      }
+    },
+    "/api/admin/users/{userId}/promote": {
+      "post": {
+        "tags": ["Administration: users (not on Render)"],
+        "summary": "Promote a user",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "403": {
+            "description": "Not an administrator, or the right is not held"
+          }
+        }
+      }
+    },
+    "/api/admin/users/{userId}/demote": {
+      "post": {
+        "tags": ["Administration: users (not on Render)"],
+        "summary": "Demote a user",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "403": {
+            "description": "Not an administrator, or the right is not held"
+          }
+        }
+      }
+    },
+    "/api/admin/users/{userId}/visibility": {
+      "put": {
+        "tags": ["Administration: users (not on Render)"],
+        "summary": "Set a user's directory visibility",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "isPublic": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["isPublic"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in, or a bad token"
+          },
+          "403": {
+            "description": "Not an administrator, or the right is not held"
+          },
+          "400": {
+            "description": "A field is missing or invalid"
+          }
+        }
+      }
+    }
+  }
+}

@@ -30,6 +30,7 @@ import session from 'express-session';
 import pgSession from 'connect-pg-simple';
 
 import { appSiteData } from './appSiteData.mjs';
+import { ApiDocumentation } from './apiDocumentation.mjs';
 import { flashCardsDb } from './db/flashCardsDatabase.mjs';
 import { PostgresDatabase, DatabaseTargetGuard } from 'platform-db';
 import { createIdentityGateway } from './identity/index.mjs';
@@ -353,6 +354,9 @@ export class Server {
 
   registerApiRoutes() {
     const app = this.app;
+
+    // The API's own documentation: /api/openapi.json and the Swagger page /api/docs
+    app.use('/api', ApiDocumentation.create().router());
 
     // System routes (setup status, database status)
     app.use('/api/system', systemRouter);

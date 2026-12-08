@@ -1,0 +1,25 @@
+/**
+ * FlashCards' API documentation: the OpenAPI document in src/data/openapi.json, served with its Swagger UI page
+ * at /api/docs through platform-framework's ApiDocs. The test apiDocsTest.mjs fails when a route is missing.
+ */
+
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ApiDocs } from 'platform-framework/api-docs';
+
+export class ApiDocumentation {
+  static DOCUMENT_FILE = fileURLToPath(new URL('../../../data/openapi.json', import.meta.url));
+  static UI_DIRECTORY = path.dirname(
+    fileURLToPath(import.meta.resolve('swagger-ui-dist/package.json'))
+  );
+
+  static create() {
+    return new ApiDocs({
+      document: JSON.parse(readFileSync(this.DOCUMENT_FILE, 'utf8')),
+      uiDirectory: this.UI_DIRECTORY,
+    });
+  }
+}
+
+export default ApiDocumentation;

@@ -1,5 +1,8 @@
 # API Endpoints for FlashCards
 
+> **Current reference:** the live page `/api/docs` and `src/data/openapi.json`. Change the document in the same commit as any route change
+> (`npm run test:api-docs` fails otherwise). The text below is older.
+
 This reference is generated from the route modules in
 `src/scripts/js/modules/routes/` and `src/scripts/js/modules/server.mjs`.
 When a route changes, update this file in the same commit.

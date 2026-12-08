@@ -31,6 +31,7 @@
     "test:entries-import": "node --test src/scripts/js/modules/tests/entriesImportTest.mjs",
     "test:cleanup": "src/scripts/sh/local-db.sh run node src/scripts/js/modules/tests/schema-cleanup-test.mjs",
     "test:views": "node --test src/scripts/js/modules/tests/viewsCompileTest.mjs",
+    "test:api-docs": "node --test --test-force-exit src/scripts/js/modules/tests/apiDocsTest.mjs",
     "test:sealed": "node --test src/scripts/js/modules/tests/sealedIdentityTest.mjs",
     "test:identity": "node src/scripts/js/modules/tests/remote-identity-gateway-test.mjs",
     "test:delay-login": "node src/scripts/js/modules/tests/delay-login-test.mjs",
@@ -42,6 +43,9 @@
     "render:env": "render-env",
     "render:setup": "render-env"
   },
+  "scarfSettings": {
+    "enabled": false
+  },
   "dependencies": {
     "adm-zip": "^0.6.1",
     "bcrypt": "^6.0.0",
@@ -50,11 +54,12 @@
     "ejs": "^7.0.2",
     "express": "^5.3.0",
     "express-session": "^1.19.0",
-    "iam-service": "git+https://github.com/trrmann/iam-service.git#v0.35.2",
+    "iam-service": "git+https://github.com/trrmann/iam-service.git#v0.36.2",
     "node-fetch": "^3.3.2",
     "pg": "^8.23.1",
     "platform-db": "git+https://github.com/trrmann/platform-db.git#v0.22.0",
-    "platform-framework": "github:trrmann/platform-framework#v0.38.1"
+    "platform-framework": "github:trrmann/platform-framework#v0.41.0",
+    "swagger-ui-dist": "^5.36.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
