@@ -11,6 +11,17 @@ class EntriesService {
     flashCardsDb.constructor.sqlRoot
   );
 
+  /** One statement per label type (CardLabelChange). */
+  static relabelStatements = Object.fromEntries(
+    ['Class', 'Lesson', 'Category'].map((name) => [
+      name.toLowerCase(),
+      flashCardsDb.constructor.loadStatement(
+        `pg/flashcards/relabelFlashcards${name}.sql`,
+        flashCardsDb.constructor.sqlRoot
+      ),
+    ])
+  );
+
   /** `identityService`: the identity gateway (owners' names); the Server sets it on the shared instance. */
   constructor(database = flashCardsDb, identityService = null) {
     this.database = database;
@@ -84,6 +95,20 @@ class EntriesService {
       userId,
     ]);
     return parseInt(result.rows[0].used_bytes) || 0;
+  }
+
+  /**
+   * Rename or remove a label on the user's own cards.
+   * @param {string} userId
+   * @param {import('../domain/cardLabelChange.mjs').CardLabelChange} change
+   * @returns {Promise<number>} How many cards changed
+   */
+  async relabelFlashcards(userId, change) {
+    const result = await this.database.query(this.constructor.relabelStatements[change.type], [
+      userId,
+      ...change.values,
+    ]);
+    return result.rows.length;
   }
 
   async createFlashcard(

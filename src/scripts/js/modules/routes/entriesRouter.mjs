@@ -5,6 +5,7 @@
 
 import express from 'express';
 import { BaseRouter } from './baseRouter.mjs';
+import { CardLabelChange } from '../domain/cardLabelChange.mjs';
 import { entriesService } from '../auth/entriesService.mjs';
 import { userSettingsService } from '../auth/userSettingsService.mjs';
 import { mediaArchiveService } from '../auth/mediaArchiveService.mjs';
@@ -15,6 +16,31 @@ class EntriesRouter extends BaseRouter {
 
     /**
      * POST /api/entries
+     * POST /api/entries/labels/rename and /labels/remove: one class, lesson or category label across the
+     * user's own cards. Removing a label keeps the cards.
+     */
+    for (const [action, read] of [
+      ['rename', (body) => CardLabelChange.rename(body)],
+      ['remove', (body) => CardLabelChange.removal(body)],
+    ]) {
+      router.post(`/labels/${action}`, this.requireAuth, express.json(), async (req, res) => {
+        try {
+          const updated = await entriesService.relabelFlashcards(
+            req.session.userId,
+            read(req.body)
+          );
+          return res.status(200).json({ status: 'success', updated });
+        } catch (error) {
+          if (error.statusCode === 400) {
+            return res.status(400).json({ status: 'error', message: error.message });
+          }
+          console.error('Relabel error:', error.message);
+          return res.status(500).json({ status: 'error', message: 'Failed to change the label' });
+        }
+      });
+    }
+
+    /**
      * Create a new flashcard entry
      */
     router.post('/', express.json({ limit: '15mb' }), async (req, res) => {

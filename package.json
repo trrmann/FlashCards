@@ -1,6 +1,6 @@
 {
   "name": "FlashCards",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "",
   "homepage": "https://github.com/trrmann/FlashCards#readme",
   "bugs": {
@@ -32,6 +32,7 @@
     "test:cleanup": "src/scripts/sh/local-db.sh run node src/scripts/js/modules/tests/schema-cleanup-test.mjs",
     "test:views": "node --test src/scripts/js/modules/tests/viewsCompileTest.mjs",
     "test:api-docs": "node --test --test-force-exit src/scripts/js/modules/tests/apiDocsTest.mjs",
+    "test:labels": "src/scripts/sh/local-db.sh run node src/scripts/js/modules/tests/labelsTest.mjs",
     "test:sealed": "node --test src/scripts/js/modules/tests/sealedIdentityTest.mjs",
     "test:identity": "node src/scripts/js/modules/tests/remote-identity-gateway-test.mjs",
     "test:delay-login": "node src/scripts/js/modules/tests/delay-login-test.mjs",
