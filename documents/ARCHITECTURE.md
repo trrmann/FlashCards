@@ -1,5 +1,8 @@
 # FlashCards Architecture & System Design
 
+> Historical overview: identity, sessions and other details below no longer all match the current code. See
+> [OOP architecture](./OOP_ARCHITECTURE.md) for the reviewed worktree and its disabled migration prototype.
+
 ## System overview
 
 ```text

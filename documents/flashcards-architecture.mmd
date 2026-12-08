@@ -1,0 +1,22 @@
+flowchart LR
+    Browser[Browser and EJS] --> Server[Server]
+    Entry[server.js] --> Factory[DatabaseFactory]
+    Entry --> Server
+    Factory --> DB[FlashCardsDatabase]
+    Server --> DB
+    Server --> Routers[App routers]
+    Server --> Identity[RemoteIdentityGateway]
+    Server --> Events[UserEventConsumer]
+    Routers --> Identity
+    Routers --> Services[App services]
+    Routers --> DB
+    Events --> Identity
+    Events --> Services
+    Services --> DB
+    Services --> Identity
+    DB --> PG[PostgreSQL]
+    Identity --> IAM[IAM service]
+    Identity -. optional sealed transport .-> Queue[Request queue]
+    Queue -. sealed IAM requests .-> IAM
+    Backup[BackupCli and BackupClient] --> Server
+    Prototype[Working-copy prototype disabled] -. not wired .- Factory

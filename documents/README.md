@@ -11,15 +11,15 @@ Shared coding, environment, layout, and port rules are maintained in the
 
 ## Start here
 
-| If you want to…                       | Read                                                                                 |
-| ------------------------------------- | ------------------------------------------------------------------------------------ |
-| Follow the coding standards (binding) | [CODING_STANDARDS.md](./CODING_STANDARDS.md)                                         |
-| Get a local environment running       | [SETUP_QUICK_START.md](./SETUP_QUICK_START.md)                                       |
-| Look up a command or URL fast         | [QUICK_REFERENCE.md](./QUICK_REFERENCE.md)                                           |
-| Understand how the code is organized  | [PROJECT_STRUCTURE.md](./PROJECT_STRUCTURE.md), [ARCHITECTURE.md](./ARCHITECTURE.md) |
-| Call or change an endpoint            | [API_ENDPOINTS.md](./API_ENDPOINTS.md)                                               |
-| Change the database                   | [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md)                                           |
-| See what's open / recently fixed      | [Issues.md](./Issues.md)                                                             |
+| If you want to…                       | Read                                                                                         |
+| ------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Follow the coding standards (binding) | [CODING_STANDARDS.md](./CODING_STANDARDS.md)                                                 |
+| Get a local environment running       | [SETUP_QUICK_START.md](./SETUP_QUICK_START.md)                                               |
+| Look up a command or URL fast         | [QUICK_REFERENCE.md](./QUICK_REFERENCE.md)                                                   |
+| Understand how the code is organized  | [OOP_ARCHITECTURE.md](./OOP_ARCHITECTURE.md), [PROJECT_STRUCTURE.md](./PROJECT_STRUCTURE.md) |
+| Call or change an endpoint            | [API_ENDPOINTS.md](./API_ENDPOINTS.md)                                                       |
+| Change the database                   | [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md)                                                   |
+| See what's open / recently fixed      | [Issues.md](./Issues.md)                                                                     |
 
 ## Current reference (kept in sync with the code)
 

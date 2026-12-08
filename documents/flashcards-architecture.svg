@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="920" viewBox="0 0 1600 920" role="img" aria-labelledby="title description">
+  <title id="title">FlashCards architecture overview</title>
+  <desc id="description">The entry point chooses a regular database through the factory and starts the server. Browser, routers, services, deletion consumer and backup client interact with the server, PostgreSQL and remote IAM. Sealed queue transport is optional. The uncommitted working-copy prototype is disabled and not wired.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#43566b"/></marker>
+    <style>
+      .box { fill: #eef4fa; stroke: #315d85; stroke-width: 2; }
+      .external { fill: #f7f3e8; stroke: #947a38; stroke-width: 2; }
+      .prototype { fill: #fff2f0; stroke: #a74b43; stroke-width: 2; stroke-dasharray: 8 6; }
+      .link { fill: none; stroke: #43566b; stroke-width: 3; marker-end: url(#arrow); }
+      .optional { fill: none; stroke: #43566b; stroke-width: 3; stroke-dasharray: 8 6; marker-end: url(#arrow); }
+      .disconnected { fill: none; stroke: #a74b43; stroke-width: 3; stroke-dasharray: 8 6; }
+      .heading { font: bold 34px sans-serif; fill: #18324c; }
+      .label { font: bold 21px sans-serif; fill: #18324c; text-anchor: middle; }
+      .detail { font: 16px sans-serif; fill: #334d63; text-anchor: middle; }
+      .note { font: 17px sans-serif; fill: #334d63; }
+    </style>
+  </defs>
+  <rect width="1600" height="920" fill="#fff"/>
+  <text class="heading" x="48" y="58">FlashCards architecture</text>
+  <text class="note" x="48" y="90">Worktree snapshot; arrows mean uses, composes or transports, not inheritance</text>
+  <g class="link">
+    <path d="M270 180 H355"/>
+    <path d="M465 225 V325"/>
+    <path d="M155 225 V255 H720 V180 H760"/>
+    <path d="M980 180 H1010 V500 H1060 V550 H1080"/>
+    <path d="M270 375 H310 V200 H355"/>
+    <path d="M575 355 H760"/>
+    <path d="M575 160 H680 V740 H1080"/>
+    <path d="M575 190 H700 V575 H760"/>
+    <path d="M575 210 H650 V505 H1040 V560 H1080"/>
+    <path d="M575 375 H620 V490 H1020 V540 H1080"/>
+    <path d="M575 395 H630 V720 H1080"/>
+    <path d="M980 385 H1040 V575 H1080"/>
+    <path d="M980 405 H1020 V750 H1080"/>
+    <path d="M870 525 V425"/>
+    <path d="M980 575 H1030 V760 H1080"/>
+    <path d="M1300 575 H1370"/>
+    <path d="M1300 740 H1370"/>
+    <path d="M270 690 H290 V215 H355"/>
+  </g>
+  <g class="optional">
+    <path d="M1300 710 H1330 V450 H1190 V425"/>
+    <path d="M1300 355 H1585 V660 H1470 V690"/>
+  </g>
+  <path class="disconnected" d="M980 180 H1080"/>
+  <g>
+    <rect class="box" x="40" y="130" width="230" height="95"/>
+    <text class="label" x="155" y="186">server.js</text>
+    <rect class="box" x="355" y="130" width="230" height="95"/>
+    <text class="label" x="470" y="171">Server</text>
+    <text class="detail" x="470" y="199">lifecycle and sessions</text>
+    <rect class="box" x="760" y="130" width="220" height="95"/>
+    <text class="label" x="870" y="171">DatabaseFactory</text>
+    <text class="detail" x="870" y="199">regular mode or refusal</text>
+    <rect class="prototype" x="1080" y="130" width="260" height="95"/>
+    <text class="label" x="1210" y="171">Working-copy prototype</text>
+    <text class="detail" x="1210" y="199">uncommitted, disabled</text>
+    <rect class="external" x="40" y="325" width="230" height="100"/>
+    <text class="label" x="155" y="368">Browser</text>
+    <text class="detail" x="155" y="396">EJS, local and IAM UI</text>
+    <rect class="box" x="355" y="325" width="220" height="100"/>
+    <text class="label" x="465" y="368">App routers</text>
+    <text class="detail" x="465" y="396">session and route checks</text>
+    <rect class="box" x="760" y="325" width="220" height="100"/>
+    <text class="label" x="870" y="368">App services</text>
+    <text class="detail" x="870" y="396">cards, practice, backup</text>
+    <rect class="box" x="1080" y="325" width="220" height="100"/>
+    <text class="label" x="1190" y="368">Request queue</text>
+    <text class="detail" x="1190" y="396">optional sealed IAM</text>
+    <rect class="box" x="760" y="525" width="220" height="100"/>
+    <text class="label" x="870" y="568">UserEventConsumer</text>
+    <text class="detail" x="870" y="596">deletion notices</text>
+    <rect class="box" x="1080" y="525" width="220" height="100"/>
+    <text class="label" x="1190" y="568">FlashCardsDatabase</text>
+    <text class="detail" x="1190" y="596">SQL and sessions</text>
+    <rect class="external" x="1370" y="525" width="200" height="100"/>
+    <text class="label" x="1470" y="583">PostgreSQL</text>
+    <rect class="external" x="40" y="645" width="230" height="90"/>
+    <text class="label" x="155" y="684">Backup client</text>
+    <text class="detail" x="155" y="712">optional CLI</text>
+    <rect class="box" x="1080" y="690" width="220" height="100"/>
+    <text class="label" x="1190" y="732">RemoteIdentity</text>
+    <text class="detail" x="1190" y="760">gateway</text>
+    <rect class="external" x="1370" y="690" width="200" height="100"/>
+    <text class="label" x="1470" y="748">IAM service</text>
+  </g>
+  <text class="note" x="48" y="885">Dashed: optional transport or disconnected prototype. See the architecture index for limitations.</text>
+</svg>
