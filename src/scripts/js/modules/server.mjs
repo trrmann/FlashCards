@@ -33,6 +33,7 @@ import { appSiteData } from './appSiteData.mjs';
 import { ApiDocumentation } from './apiDocumentation.mjs';
 import { flashCardsDb } from './db/flashCardsDatabase.mjs';
 import { PostgresDatabase, DatabaseTargetGuard } from 'platform-db';
+import { WaitingNoticeFiles } from 'platform-framework/waiting';
 import { createIdentityGateway } from './identity/index.mjs';
 import { entriesService } from './auth/entriesService.mjs';
 import { backupService } from './auth/backupService.mjs';
@@ -215,6 +216,8 @@ export class Server {
 
     this.app.use(express.static(path.join(this.constructor.projectRoot, 'public')));
     this.app.use('/iam-ui', express.static(this.constructor.iamUiDirectory));
+    // "Working, please wait" on every page while a slow service answers
+    this.app.use('/waiting', express.static(WaitingNoticeFiles.DIRECTORY));
 
     // EJS templating
     this.app.set('view engine', 'ejs');
@@ -238,7 +241,9 @@ export class Server {
     if (req.path.startsWith('/api/')) {
       res.json({ status: 'starting', message: 'FlashCards is starting' });
     } else {
-      res.type('text').send('FlashCards is starting. Please try again in a few seconds.');
+      // The browser reloads by itself, so nobody has to guess when to try again.
+      res.set('Refresh', String(this.constructor.RETRY_AFTER_SECONDS));
+      res.type('text').send('FlashCards is starting. This page refreshes by itself.');
     }
   }
 
