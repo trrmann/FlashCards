@@ -24,3 +24,29 @@ for (const file of files(VIEWS)) {
     assert.doesNotThrow(() => ejs.compile(fs.readFileSync(file, 'utf8'), { filename: file }));
   });
 }
+
+/** A page script that asks for a missing element crashes silently (the password change showed nothing, task-488). */
+const sources = [...files(VIEWS)].map((file) => fs.readFileSync(file, 'utf8'));
+const scripts = path.resolve(VIEWS, '../../public/js');
+const ids = new Set(
+  [
+    ...sources,
+    ...fs
+      .readdirSync(scripts, { recursive: true })
+      .filter((name) => name.endsWith('.js'))
+      .map((name) => fs.readFileSync(path.join(scripts, name), 'utf8')),
+  ].flatMap((text) => [...text.matchAll(/\bid\s*=\s*["']([\w-]+)["']/g)].map((match) => match[1]))
+);
+
+for (const file of files(VIEWS)) {
+  test(`view scripts find their elements: ${path.relative(VIEWS, file)}`, () => {
+    const text = fs.readFileSync(file, 'utf8');
+    const asked = [...text.matchAll(/getElementById\(\s*["']([\w-]+)["']/g)].map(
+      (match) => match[1]
+    );
+    assert.deepEqual(
+      asked.filter((id) => !ids.has(id)),
+      []
+    );
+  });
+}
