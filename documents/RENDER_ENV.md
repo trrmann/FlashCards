@@ -24,3 +24,18 @@ npm run render:env -- generate-secret --bytes 32
 `set` and `remove` write to Render. Check the target service and key before using them; environment changes can affect a running deployment. Avoid placing secret values directly in shell history. `generate-secret` prints a value to stdout and does not upload it. `check` uses this project's configured required-key list; use `--required-key KEY` to check additional keys.
 
 This project's service name and required keys are in the `renderEnv` section of `package.json`.
+
+## Working copy (task-476)
+
+With `WORKING_COPY=on` the data is a copy in the application's own PostgreSQL (started inside the instance), loaded from master data on shelondra at start and
+sent back every few seconds; the Render database is not used. Off by default. See platform-db `documents/WORKING_COPY.md` and platform-framework
+`documents/APP_DATA_MOVE_DESIGN.md`.
+
+| Variable                  | Value                                                                             |
+| ------------------------- | --------------------------------------------------------------------------------- |
+| `WORKING_COPY`            | `on`                                                                              |
+| `WORKING_COPY_TOKEN`      | this application's data copy token (secret; KeePass "FlashCards data copy token") |
+| `WORKING_COPY_INBOX_URL`  | `https://request-queue.onrender.com`                                              |
+| `WORKING_COPY_PUBLIC_KEY` | master data's sealed public key                                                   |
+
+Turn it off by removing `WORKING_COPY`; the application then reads the Render database again (changes made while it was on are only at master data). Request bodies are limited to 3 MB while it is on.

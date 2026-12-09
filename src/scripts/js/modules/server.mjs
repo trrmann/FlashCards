@@ -57,6 +57,8 @@ export class Server {
   /** Pause between start-up rounds after the database wait gives up or a bootstrap fails. */
   static STARTUP_RETRY_MS = 5000;
   static RETRY_AFTER_SECONDS = 5;
+  /** The largest request body while the data is a working copy (a change must fit one sealed message of 6 MB). */
+  static WORKING_COPY_BODY_LIMIT = '3mb';
   /** The IAM's shared screens (phase 3f), served from the installed iam-service package. */
   static iamUiDirectory = path.dirname(
     fileURLToPath(import.meta.resolve('iam-service/ui/iam-ui.js'))
@@ -114,6 +116,7 @@ export class Server {
     connectOptions = {},
     startupRetryMs = Server.STARTUP_RETRY_MS,
     identity,
+    workingCopy = null,
   } = {}) {
     this.env = env ?? (process.env.NODE_ENV?.toLocaleLowerCase() || 'production');
     this.port = port ?? this.constructor.resolvePort(this.env);
@@ -122,6 +125,8 @@ export class Server {
     DatabaseTargetGuard.assert(this.env, database.config);
     this.connectOptions = connectOptions;
     this.startupRetryMs = startupRetryMs;
+    /** The data's working copy (platform-db WorkingCopy, task-476), or null: the database is the data. */
+    this.workingCopy = workingCopy;
     this.ready = false;
     this.stopping = false;
     this.siteData = new appSiteData();
@@ -205,6 +210,16 @@ export class Server {
     // Before anything that needs the database (sessions live there).
     this.app.use(this.readinessMiddleware.bind(this));
 
+    // Changes only while they can be kept; signing in and out only touch the local sessions.
+    if (this.workingCopy) {
+      this.app.use(
+        this.workingCopy.guard({
+          always: [/^\/api\/health$/],
+          unsaved: [/^\/api\/auth(\/|$)/],
+        })
+      );
+    }
+
     const sessionConfig = this.buildSessionConfig();
     console.log(
       `✅ Session Config: secure=${sessionConfig.cookie.secure}, sameSite=${sessionConfig.cookie.sameSite}`
@@ -213,7 +228,10 @@ export class Server {
 
     // Parse JSON request bodies for API endpoints. The limit accommodates
     // base64 media payloads (card images/audio) and backup imports.
-    this.app.use(express.json({ limit: '50mb' }));
+    // A change must fit one sealed message to master data (6 MB) when the data is a working copy.
+    this.app.use(
+      express.json({ limit: this.workingCopy ? this.constructor.WORKING_COPY_BODY_LIMIT : '50mb' })
+    );
 
     this.app.use(express.static(path.join(this.constructor.projectRoot, 'public')));
     this.app.use('/iam-ui', express.static(this.constructor.iamUiDirectory));
@@ -452,6 +470,7 @@ export class Server {
       return;
     }
     await this.database.initializeSchema();
+    await this.workingCopy?.load(this.database);
   }
 
   /**
@@ -497,6 +516,9 @@ export class Server {
    */
   async start() {
     this.stopping = false;
+    if (this.workingCopy) {
+      this.stopOnSignal();
+    }
     await this.identity.start();
     await new Promise((resolve) => {
       this.httpServer = this.app.listen(this.port, resolve);
@@ -504,6 +526,17 @@ export class Server {
     console.log(`Server running in ${this.env} mode on port ${this.port} (starting)`);
     await this.prepare();
     return this.httpServer;
+  }
+
+  /** Render stops an instance with SIGTERM: send the changes still waiting, then stop. */
+  stopOnSignal() {
+    for (const signal of ['SIGTERM', 'SIGINT']) {
+      process.once(signal, () => {
+        this.stop()
+          .catch((error) => console.error('Stopping failed:', error.message))
+          .finally(() => process.exit(0));
+      });
+    }
   }
 
   /**
@@ -520,6 +553,8 @@ export class Server {
     }
     await this.userEvents.stop();
     await this.identity.stop();
+    // Send what is left and stop the copy's database, then close the pool.
+    await this.workingCopy?.stop();
     await this.database.close();
   }
 }

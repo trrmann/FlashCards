@@ -18,6 +18,32 @@ import { RemoteIdentityGateway } from '../identity/index.mjs';
 import { BackupService, backupService } from '../auth/backupService.mjs';
 import { entriesService } from '../auth/entriesService.mjs';
 
+/** Records what the server asks of a working copy; `writable` is the test's switch. */
+class StandInCopy {
+  events = [];
+  writable = true;
+
+  async load() {
+    this.events.push('load');
+  }
+
+  guard({ always, unsaved }) {
+    this.events.push('guard');
+    return (req, res, next) => {
+      const allowed =
+        req.method === 'GET' ||
+        this.writable ||
+        always.some((rule) => rule.test(req.path)) ||
+        unsaved.some((rule) => rule.test(req.path));
+      return allowed ? next() : res.status(503).json({ message: 'Changes cannot be saved' });
+    };
+  }
+
+  async stop() {
+    this.events.push('stop');
+  }
+}
+
 export class StartupTest extends LocalTestCase {
   /** Long enough for at least one full database wait round to give up and restart. */
   static DATABASE_LATE_MS = 2500;
@@ -127,6 +153,57 @@ export class StartupTest extends LocalTestCase {
       'a development server on a writable remote database is refused at construction',
       /Refusing to start/.test(refused?.message || '')
     );
+  }
+
+  /** Working copy (task-476): loaded after the schema, guarded, stopped with the server; the copy itself is platform-db's. */
+  async checkWorkingCopy() {
+    console.log('\nWorking copy');
+    const port = await TcpRelay.freePort();
+    const base = `http://127.0.0.1:${port}`;
+    const copy = new StandInCopy();
+    const server = new Server({
+      env: 'development',
+      port,
+      database: new FlashCardsDatabase({ ...this.database.config }),
+      identity: this.gateway(),
+      workingCopy: copy,
+    });
+    try {
+      await server.start();
+      this.check(
+        'the copy is loaded once the schema exists, and guards the routes',
+        copy.events.join() === 'guard,load' && server.ready
+      );
+      copy.writable = false;
+      const post = (path) =>
+        fetch(`${base}${path}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
+        });
+      this.check(
+        'a change is refused while it cannot be kept (503)',
+        (await post('/api/entries')).status === 503
+      );
+      this.check(
+        'signing in is not held back (it only touches local sessions)',
+        (await post('/api/auth/login')).status !== 503
+      );
+      this.check('pages still read', (await fetch(`${base}/login`)).status === 200);
+      this.check(
+        'a body larger than a sealed message is refused',
+        (
+          await fetch(`${base}/api/auth/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filler: 'x'.repeat(4 * 1024 * 1024) }),
+          })
+        ).status === 413
+      );
+    } finally {
+      await server.stop();
+    }
+    this.check('stopping stops the copy', copy.events.at(-1) === 'stop');
   }
 
   async checkReadOnlyServer() {
@@ -318,6 +395,7 @@ export class StartupTest extends LocalTestCase {
       await this.checkLateDatabase();
       this.checkDatabaseTargetGuard();
       await this.checkReadOnlyServer();
+      await this.checkWorkingCopy();
       this.checkIdentityEnvironmentRouting();
       this.checkIdentityWiring();
       await this.checkSchemaGrantWarning();

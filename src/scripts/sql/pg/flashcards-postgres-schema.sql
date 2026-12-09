@@ -377,13 +377,16 @@ BEGIN
       storage_max_bytes BIGINT NOT NULL DEFAULT 26214400,
       updated_at TIMESTAMP NOT NULL DEFAULT NOW()
     );
-    IF has_table_privilege('iam.users', 'SELECT')
-       AND EXISTS (SELECT 1 FROM information_schema.columns
-                   WHERE table_schema = 'iam' AND table_name = 'users' AND column_name = 'storage_max_bytes')
-       AND EXISTS (SELECT 1 FROM information_schema.columns
-                   WHERE table_schema = 'iam' AND table_name = 'users' AND column_name = 'last_page_visited') THEN
-      INSERT INTO flashcards.user_settings (user_id, last_page_visited, storage_max_bytes)
-      SELECT user_id, last_page_visited, storage_max_bytes FROM iam.users;
+    -- Nested: has_table_privilege fails when the iam schema does not exist (a working copy has only its own).
+    IF to_regclass('iam.users') IS NOT NULL THEN
+      IF has_table_privilege('iam.users', 'SELECT')
+         AND EXISTS (SELECT 1 FROM information_schema.columns
+                     WHERE table_schema = 'iam' AND table_name = 'users' AND column_name = 'storage_max_bytes')
+         AND EXISTS (SELECT 1 FROM information_schema.columns
+                     WHERE table_schema = 'iam' AND table_name = 'users' AND column_name = 'last_page_visited') THEN
+        INSERT INTO flashcards.user_settings (user_id, last_page_visited, storage_max_bytes)
+        SELECT user_id, last_page_visited, storage_max_bytes FROM iam.users;
+      END IF;
     END IF;
   END IF;
 END
@@ -400,9 +403,11 @@ BEGIN
       expire TIMESTAMP NOT NULL
     );
     CREATE INDEX "IDX_flashcards_session_expire" ON flashcards.session (expire);
-    IF to_regclass('iam.session') IS NOT NULL AND has_table_privilege('iam.session', 'SELECT') THEN
-      INSERT INTO flashcards.session (sid, sess, expire)
-      SELECT sid, sess, expire FROM iam.session WHERE expire > NOW();
+    IF to_regclass('iam.session') IS NOT NULL THEN
+      IF has_table_privilege('iam.session', 'SELECT') THEN
+        INSERT INTO flashcards.session (sid, sess, expire)
+        SELECT sid, sess, expire FROM iam.session WHERE expire > NOW();
+      END IF;
     END IF;
   END IF;
 END

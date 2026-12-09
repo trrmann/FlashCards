@@ -1,6 +1,6 @@
 {
   "name": "FlashCards",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "",
   "homepage": "https://github.com/trrmann/FlashCards#readme",
   "bugs": {
@@ -49,6 +49,7 @@
     "enabled": false
   },
   "dependencies": {
+    "@embedded-postgres/linux-x64": "18.7.0-beta.19",
     "adm-zip": "^0.6.1",
     "bcrypt": "^6.0.0",
     "connect-pg-simple": "^10.0.0",
@@ -56,11 +57,11 @@
     "ejs": "^7.0.2",
     "express": "^5.3.0",
     "express-session": "^1.19.0",
-    "iam-service": "git+https://github.com/trrmann/iam-service.git#v0.36.7",
+    "iam-service": "git+https://github.com/trrmann/iam-service.git#v0.37.0",
     "node-fetch": "^3.3.2",
     "pg": "^8.23.1",
-    "platform-db": "git+https://github.com/trrmann/platform-db.git#v0.22.0",
-    "platform-framework": "github:trrmann/platform-framework#v0.42.0",
+    "platform-db": "git+https://github.com/trrmann/platform-db.git#v0.26.0",
+    "platform-framework": "github:trrmann/platform-framework#v0.43.0",
     "swagger-ui-dist": "^5.36.0"
   },
   "devDependencies": {
