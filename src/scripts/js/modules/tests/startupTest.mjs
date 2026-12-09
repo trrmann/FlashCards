@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { TcpRelay, PostgresDatabase } from 'platform-db';
+import { MaintenanceNotice } from 'platform-framework/maintenance';
 import { LocalTestCase } from './localTestCase.mjs';
 import { FlashCardsDatabase } from '../db/flashCardsDatabase.mjs';
 import { Server } from '../server.mjs';
@@ -206,6 +207,45 @@ export class StartupTest extends LocalTestCase {
     this.check('stopping stops the copy', copy.events.at(-1) === 'stop');
   }
 
+  /** Planned maintenance (change control): the notice is served and every page loads its banner. */
+  async checkMaintenanceNotice() {
+    console.log('\nMaintenance notice');
+    const port = await TcpRelay.freePort();
+    const base = `http://127.0.0.1:${port}`;
+    const server = new Server({
+      env: 'development',
+      port,
+      database: new FlashCardsDatabase({ ...this.database.config }),
+      identity: this.gateway(),
+      maintenanceNotice: new MaintenanceNotice({
+        message: 'Planned maintenance.',
+        until: '2999-01-01',
+      }),
+    });
+    try {
+      await server.start();
+      const notice = await (await fetch(`${base}/maintenance/notice.json`)).json();
+      this.check(
+        'the notice is served',
+        notice.active === true && notice.message === 'Planned maintenance.'
+      );
+      const page = await (await fetch(`${base}/login`)).text();
+      this.check('pages load the banner script', page.includes('/maintenance/maintenance.js'));
+    } finally {
+      await server.stop();
+    }
+    const none = new Server({
+      env: 'development',
+      port: 0,
+      database: new FlashCardsDatabase({ ...this.database.config }),
+      identity: this.gateway(),
+      maintenanceNotice: null,
+    });
+    this.check('without a notice nothing is shown', none.maintenanceNotice === null);
+    await none.identity.stop();
+    await none.database.close();
+  }
+
   async checkReadOnlyServer() {
     console.log('\nRead-only server');
     const port = await TcpRelay.freePort();
@@ -396,6 +436,7 @@ export class StartupTest extends LocalTestCase {
       this.checkDatabaseTargetGuard();
       await this.checkReadOnlyServer();
       await this.checkWorkingCopy();
+      await this.checkMaintenanceNotice();
       this.checkIdentityEnvironmentRouting();
       this.checkIdentityWiring();
       await this.checkSchemaGrantWarning();

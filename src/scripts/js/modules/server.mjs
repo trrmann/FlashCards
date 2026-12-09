@@ -34,6 +34,7 @@ import { ApiDocumentation } from './apiDocumentation.mjs';
 import { flashCardsDb } from './db/flashCardsDatabase.mjs';
 import { PostgresDatabase, DatabaseTargetGuard } from 'platform-db';
 import { WaitingNoticeFiles } from 'platform-framework/waiting';
+import { MaintenanceNotice } from 'platform-framework/maintenance';
 import { createIdentityGateway } from './identity/index.mjs';
 import { entriesService } from './auth/entriesService.mjs';
 import { backupService } from './auth/backupService.mjs';
@@ -117,6 +118,7 @@ export class Server {
     startupRetryMs = Server.STARTUP_RETRY_MS,
     identity,
     workingCopy = null,
+    maintenanceNotice = MaintenanceNotice.fromEnvironment(process.env),
   } = {}) {
     this.env = env ?? (process.env.NODE_ENV?.toLocaleLowerCase() || 'production');
     this.port = port ?? this.constructor.resolvePort(this.env);
@@ -127,6 +129,8 @@ export class Server {
     this.startupRetryMs = startupRetryMs;
     /** The data's working copy (platform-db WorkingCopy, task-476), or null: the database is the data. */
     this.workingCopy = workingCopy;
+    /** The planned-maintenance notice shown on every page (change control for production), or null. */
+    this.maintenanceNotice = maintenanceNotice;
     this.ready = false;
     this.stopping = false;
     this.siteData = new appSiteData();
@@ -237,6 +241,7 @@ export class Server {
     this.app.use('/iam-ui', express.static(this.constructor.iamUiDirectory));
     // "Working, please wait" on every page while a slow service answers
     this.app.use('/waiting', express.static(WaitingNoticeFiles.DIRECTORY));
+    this.app.use('/maintenance', MaintenanceNotice.router(this.maintenanceNotice));
 
     // EJS templating
     this.app.set('view engine', 'ejs');
