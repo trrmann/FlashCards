@@ -231,6 +231,24 @@ export class StartupTest extends LocalTestCase {
       );
       const page = await (await fetch(`${base}/login`)).text();
       this.check('pages load the banner script', page.includes('/maintenance/maintenance.js'));
+      // Presence (iam-service task-501): the activity route is there, and a signed-out page does not report.
+      const reported = await fetch(`${base}/api/presence`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ screen: '/' }),
+      });
+      this.check(
+        'the activity route answers 401 when nobody is signed in',
+        reported.status === 401
+      );
+      this.check(
+        'a signed-out page does not load the activity script',
+        !page.includes('iam-activity.js')
+      );
+      this.check(
+        'the shared activity script is served',
+        (await fetch(`${base}/iam-ui/iam-activity.js`)).status === 200
+      );
     } finally {
       await server.stop();
     }

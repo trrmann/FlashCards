@@ -197,6 +197,9 @@ export class Server {
       secret: process.env.SESSION_SECRET || 'flashcards-dev-secret-change-in-production',
       resave: false,
       saveUninitialized: false,
+      // Rolling: every request, the activity reports included, renews the cookie, so an active person is never cut off
+      // by the cookie's age; the IAM's idle timeout ends people who stop.
+      rolling: true,
       cookie: {
         httpOnly: true,
         secure: this.isProduction,
@@ -443,6 +446,8 @@ export class Server {
       next();
     });
     app.use('/api/iam', this.identity.organizationRouter());
+    // The page's activity reports (active and idle, the IAM's idle timeout; iam-service task-501)
+    app.use('/api/presence', this.identity.presenceRouter());
 
     // Health check endpoint
     // `version`: the deployed commit (Render sets RENDER_GIT_COMMIT), so release.sh can tell when

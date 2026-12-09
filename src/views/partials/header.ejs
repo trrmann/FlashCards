@@ -7,6 +7,7 @@
     <script src="/waiting/waiting.js" data-ignore="/api/navigation/track"></script>
     <link rel="stylesheet" href="/maintenance/maintenance.css" />
     <script src="/maintenance/maintenance.js" defer></script>
+    <% if (isLoggedIn) { %><script type="module" src="/iam-ui/iam-activity.js" data-endpoint="/api/presence"></script><% } %>
     <title><%= siteData.getSiteTitle() %></title>
     <!-- Site Favicon Link -->
     <!-- <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon.png"> -->

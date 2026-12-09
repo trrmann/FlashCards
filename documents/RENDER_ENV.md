@@ -39,3 +39,9 @@ sent back every few seconds; the Render database is not used. Off by default. Se
 | `WORKING_COPY_PUBLIC_KEY` | master data's sealed public key                                                   |
 
 Turn it off by removing `WORKING_COPY`; the application then reads the Render database again (changes made while it was on are only at master data). Request bodies are limited to 3 MB while it is on.
+
+## Presence and the idle timeout (iam-service task-501)
+
+No setting here. The pages of a signed-in user load `/iam-ui/iam-activity.js`, which posts the page path to `/api/presence` while the person is working; the app
+sends those reports to the IAM in one batch about every 30 seconds. The IAM decides the idle timeout (default 1 hour, set under Active users in the management
+site; unlimited allowed). Sessions are rolling: any request renews the 24-hour cookie. Nothing is stored in this database.

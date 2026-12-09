@@ -109,7 +109,8 @@ export class RemoteIdentityGateway extends IdentityGateway {
   }
 
   stop() {
-    return this.client.stop();
+    // WebIdentity sends the activity still waiting, then stops the client.
+    return this.web.stop();
   }
 
   static signOut(req) {
@@ -233,6 +234,11 @@ export class RemoteIdentityGateway extends IdentityGateway {
     const user = this.web.signedIn(req, reply);
     this.forget(user.user_id);
     return user;
+  }
+
+  /** The route the page's activity script reports to (mounted at /api/presence): presence and the idle timeout. */
+  presenceRouter() {
+    return this.web.presenceRouter();
   }
 
   /** Impersonation's session side (iam-service's WebIdentity.impersonationRouter): the session switches users. */
