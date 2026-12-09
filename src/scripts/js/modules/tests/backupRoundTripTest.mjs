@@ -487,7 +487,7 @@ export class BackupRoundTripTest extends LocalTestCase {
     );
     await model('passkey_applications').add(
       passkey.id,
-      apps.map((app) => app.app_id)
+      apps.map((app) => app.id)
     );
   }
 
