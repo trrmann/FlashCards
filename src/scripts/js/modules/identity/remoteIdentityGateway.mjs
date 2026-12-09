@@ -255,14 +255,12 @@ export class RemoteIdentityGateway extends IdentityGateway {
     });
   }
 
+  /** End the IAM sign-in (the shared WebIdentity refreshes an expired access token first) and forget the user. */
   async logout(req) {
-    const token = req.session?.iamTokens?.access_token;
     if (req.session?.userId) {
       this.forget(req.session.userId);
     }
-    if (token) {
-      await this.client.logout(token).catch(() => {});
-    }
+    await this.web.logout(req);
   }
 
   // ----- Application calls -----
