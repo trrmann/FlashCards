@@ -562,7 +562,8 @@ export class Server {
       this.httpServer = null;
     }
     await this.userEvents.stop();
-    await this.identity.stop();
+    // With a working copy the sessions die with this instance: end their sign-ins, so nobody stays listed.
+    await this.identity.stop({ endSignIns: Boolean(this.workingCopy) });
     // Send what is left and stop the copy's database, then close the pool.
     await this.workingCopy?.stop();
     await this.database.close();

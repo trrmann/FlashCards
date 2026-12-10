@@ -108,9 +108,9 @@ export class RemoteIdentityGateway extends IdentityGateway {
     await this.web.start();
   }
 
-  stop() {
-    // WebIdentity sends the activity still waiting, then stops the client.
-    return this.web.stop();
+  stop(options) {
+    // WebIdentity sends the activity still waiting, ends sign-ins when asked, then stops the client.
+    return this.web.stop(options);
   }
 
   static signOut(req) {
