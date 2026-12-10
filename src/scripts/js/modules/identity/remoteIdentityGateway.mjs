@@ -104,8 +104,8 @@ export class RemoteIdentityGateway extends IdentityGateway {
    * WebIdentity starts the client, wakes a sleeping IAM (not awaited) and registers FlashCards' web address for
    * passkeys (APP_PUBLIC_URL, else Render's RENDER_EXTERNAL_URL; not awaited).
    */
-  async start() {
-    await this.web.start();
+  async start(options) {
+    await this.web.start(options);
   }
 
   stop(options) {

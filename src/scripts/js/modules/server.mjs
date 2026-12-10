@@ -529,7 +529,8 @@ export class Server {
     if (this.workingCopy) {
       this.stopOnSignal();
     }
-    await this.identity.start();
+    // With a working copy no session outlives an instance: end what the one before left, however it stopped.
+    await this.identity.start({ endLeftovers: Boolean(this.workingCopy) });
     await new Promise((resolve) => {
       this.httpServer = this.app.listen(this.port, resolve);
     });
@@ -542,6 +543,7 @@ export class Server {
   stopOnSignal() {
     for (const signal of ['SIGTERM', 'SIGINT']) {
       process.once(signal, () => {
+        console.log(`Stopping: ${signal} received`);
         this.stop()
           .catch((error) => console.error('Stopping failed:', error.message))
           .finally(() => process.exit(0));
@@ -561,11 +563,15 @@ export class Server {
       });
       this.httpServer = null;
     }
+    console.log('Stopping: connections closed');
     await this.userEvents.stop();
+    console.log('Stopping: notices done');
     // With a working copy the sessions die with this instance: end their sign-ins, so nobody stays listed.
     await this.identity.stop({ endSignIns: Boolean(this.workingCopy) });
+    console.log('Stopping: identity done');
     // Send what is left and stop the copy's database, then close the pool.
     await this.workingCopy?.stop();
+    console.log('Stopping: data sent');
     await this.database.close();
   }
 }
