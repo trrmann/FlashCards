@@ -6,7 +6,9 @@
 import { BaseRouter } from './baseRouter.mjs';
 import { practiceService } from '../auth/practiceService.mjs';
 
+/** The /api/practice routes. */
 class PracticeRouter extends BaseRouter {
+  /** Register this router's routes. */
   registerRoutes() {
     const router = this.router;
 

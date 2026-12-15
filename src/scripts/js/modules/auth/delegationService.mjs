@@ -2,6 +2,7 @@
 
 import { CardDelegation } from '../domain/cardDelegation.mjs';
 
+/** Who may manage an owner's cards on the owner's behalf. */
 export class DelegationService {
   /** The accounts that may manage this owner's cards: `[{ username }]`. */
   async delegates(identity, ownerId) {

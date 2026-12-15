@@ -15,6 +15,7 @@ class ProfileAdminControls {
     return this.doc.querySelector('iam-user-admin');
   }
 
+  /** Call the API and return the parsed answer; throws with the server's message on failure. */
   async call(method, path, body) {
     const response = await fetch(path, {
       method,
@@ -29,10 +30,12 @@ class ProfileAdminControls {
     return data;
   }
 
+  /** Show a message on the page. */
   report(text, kind = 'success') {
     this.screen?.message(text, kind);
   }
 
+  /** Ask for a storage limit in MB and set it for the user. */
   async setStorageLimit(user) {
     const answer = window.prompt(`Storage limit for ${user.username}, in MB:`, '25');
     if (answer === null) {
@@ -57,6 +60,7 @@ class ProfileAdminControls {
     }
   }
 
+  /** After confirmation, reset the user's practice statistics. */
   async resetStats(user) {
     if (
       !window.confirm(`Reset all practice statistics of ${user.username}? Cards return to box 1.`)
@@ -74,6 +78,7 @@ class ProfileAdminControls {
     }
   }
 
+  /** A button with the label and click handler. */
   button(label, onClick) {
     const button = this.doc.createElement('button');
     button.type = 'button';
@@ -83,6 +88,7 @@ class ProfileAdminControls {
     return button;
   }
 
+  /** Add the admin controls to each user row the page announces. */
   start() {
     this.doc.addEventListener('iam-user-row', (event) => {
       const { user, actions } = event.detail;

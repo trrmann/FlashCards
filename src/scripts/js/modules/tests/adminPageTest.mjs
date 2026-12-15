@@ -17,6 +17,7 @@ import { ApiSession } from './iamApiTest.mjs';
 import { userSettingsService } from '../auth/userSettingsService.mjs';
 import { UserDataService } from '../auth/userDataService.mjs';
 
+/** The Profile page's user administration and the Organizations page, shown from the IAM's shared screens, in headless Chrome. */
 export class AdminPageTest extends LocalTestCase {
   static PORT = 5091;
   static IAM_PORT = 5089;

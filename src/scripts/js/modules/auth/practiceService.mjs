@@ -7,6 +7,7 @@
 
 import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
 
+/** Practice: due cards, answer options, attempts, Leitner box scheduling, difficulty and progress statistics. */
 class PracticeService {
   static queries = flashCardsDb.constructor.loadNamedSqlStatements(
     'practice-queries.sql',
@@ -229,6 +230,7 @@ class PracticeService {
     it: ['Vero', 'Falso'],
   };
 
+  /** The answer options for a true/false, multiple-choice or audio card; null when none can be built. */
   async buildTypedOptions(card) {
     const shuffleOptions = (options) => options.sort(() => Math.random() - 0.5);
 

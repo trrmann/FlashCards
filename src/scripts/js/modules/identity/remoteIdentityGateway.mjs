@@ -17,12 +17,14 @@ import { DelayTolerantIdentity } from 'platform-framework/identity';
 import { IdentityGateway, IdentityError } from './identityGateway.mjs';
 
 /** A small time-limited cache. */
+/** A cache whose entries expire after a time to live. */
 export class ExpiringCache {
   constructor(ttlMs) {
     this.ttlMs = ttlMs;
     this.entries = new Map();
   }
 
+  /** The value for `key`, or undefined when absent or expired. */
   get(key) {
     const entry = this.entries.get(key);
     if (!entry || entry.expires < Date.now()) {
@@ -32,20 +34,24 @@ export class ExpiringCache {
     return entry.value;
   }
 
+  /** Store `value` under `key` and return it. */
   set(key, value) {
     this.entries.set(key, { value, expires: Date.now() + this.ttlMs });
     return value;
   }
 
+  /** Remove `key`. */
   delete(key) {
     this.entries.delete(key);
   }
 
+  /** Remove every entry. */
   clear() {
     this.entries.clear();
   }
 }
 
+/** The identity gateway that calls the IAM service over HTTP. */
 export class RemoteIdentityGateway extends IdentityGateway {
   static CACHE_TTL_MS = 30000;
 
@@ -96,6 +102,7 @@ export class RemoteIdentityGateway extends IdentityGateway {
     this.waits = new DelayTolerantIdentity();
   }
 
+  /** A description of the gateway and the IAM address. */
   get mode() {
     return `remote (${this.baseUrl ?? 'IAM service'})`;
   }
@@ -108,11 +115,13 @@ export class RemoteIdentityGateway extends IdentityGateway {
     await this.web.start(options);
   }
 
+  /** Stop the gateway, sending the activity still waiting. */
   stop(options) {
     // WebIdentity sends the activity still waiting, ends sign-ins when asked, then stops the client.
     return this.web.stop(options);
   }
 
+  /** Remove the sign-in from the request's session. */
   static signOut(req) {
     delete req.session.userId;
     delete req.session.username;
@@ -166,6 +175,7 @@ export class RemoteIdentityGateway extends IdentityGateway {
     return this.me.set(userId, await this.asUser(req, (token) => this.client.me(token)));
   }
 
+  /** Drop the cached data of a user. */
   forget(userId) {
     this.me.delete(userId);
     this.display.delete(userId);
@@ -271,12 +281,14 @@ export class RemoteIdentityGateway extends IdentityGateway {
 
   // ----- Application calls -----
 
+  /** Register an account at the IAM service. */
   async register(fields) {
     const result = await this.client.register(fields);
     this.hasUsers = true;
     return result;
   }
 
+  /** Whether a username or email is available. */
   availability(query) {
     return this.client.availability(query);
   }
@@ -299,14 +311,17 @@ export class RemoteIdentityGateway extends IdentityGateway {
     return (await this.client.listResourceGrants(query)).grants;
   }
 
+  /** Grant a resource permission. */
   grantResource(grant) {
     return this.client.grantResource(grant);
   }
 
+  /** Revoke a resource grant, recording who revoked it. */
   revokeResourceGrant(grantId, revokedBy) {
     return this.client.revokeResourceGrant(grantId, { revoked_by: revokedBy });
   }
 
+  /** The user with this username, or null when none. */
   async lookupUser(username) {
     try {
       return (await this.client.lookupUser(String(username))).user;
@@ -318,6 +333,7 @@ export class RemoteIdentityGateway extends IdentityGateway {
     }
   }
 
+  /** Summaries of the users by id, fetched in batches, as a Map keyed by user id. */
   async getUserSummaries(userIds) {
     const ids = [...new Set(userIds.filter(Boolean))];
     const map = new Map();
@@ -332,10 +348,12 @@ export class RemoteIdentityGateway extends IdentityGateway {
     return map;
   }
 
+  /** The user directory. */
   async directory() {
     return (await this.client.directory()).users;
   }
 
+  /** The signed-in user's display information, or null when nobody is signed in. */
   async displayInfo(req) {
     const userId = req.session?.userId;
     if (!userId || !req.session.iamTokens) {
@@ -357,10 +375,12 @@ export class RemoteIdentityGateway extends IdentityGateway {
 
   // ----- The signed-in user -----
 
+  /** The signed-in user. */
   async currentUser(req) {
     return (await this.meOf(req)).user;
   }
 
+  /** Whether the signed-in user is an administrator or platform administrator. */
   async isAdmin(req) {
     if (!req.session?.userId || !req.session.iamTokens) {
       return false;
@@ -369,34 +389,41 @@ export class RemoteIdentityGateway extends IdentityGateway {
     return Boolean(user?.is_admin || user?.is_platform_admin);
   }
 
+  /** Update the signed-in user's profile. */
   async updateProfile(req, fields) {
     const result = await this.asUser(req, (token) => this.client.updateProfile(token, fields));
     this.forget(req.session.userId);
     return result.user;
   }
 
+  /** Change the signed-in user's password. */
   updatePassword(req, password) {
     return this.asUser(req, (token) => this.client.updatePassword(token, password));
   }
 
+  /** Set whether the signed-in user's profile is public. */
   setVisibility(req, isPublic) {
     return this.asUser(req, (token) => this.client.setVisibility(token, isPublic));
   }
 
   // ----- Administration (the service checks the token's user administers FlashCards) -----
 
+  /** List users (administrators). */
   listUsers(req) {
     return this.asUser(req, (token) => this.client.listUsers(token));
   }
 
+  /** One user by id. */
   async getUser(req, userId) {
     return (await this.asUser(req, (token) => this.client.getUser(token, userId))).user;
   }
 
+  /** Create a user. */
   createUser(req, fields) {
     return this.asUser(req, (token) => this.client.createUser(token, fields));
   }
 
+  /** Enable or disable a user. */
   async setUserStatus(req, userId, enabled) {
     const result = await this.asUser(req, (token) =>
       enabled ? this.client.enableUser(token, userId) : this.client.disableUser(token, userId)
@@ -405,12 +432,14 @@ export class RemoteIdentityGateway extends IdentityGateway {
     return result.user;
   }
 
+  /** Delete a user. */
   async deleteUser(req, userId) {
     const result = await this.asUser(req, (token) => this.client.deleteUser(token, userId));
     this.forget(userId);
     return result;
   }
 
+  /** Make a user an administrator or take it away. */
   async setUserAdmin(req, userId, admin) {
     const result = await this.asUser(req, (token) =>
       admin ? this.client.promoteUser(token, userId) : this.client.demoteUser(token, userId)
@@ -419,16 +448,19 @@ export class RemoteIdentityGateway extends IdentityGateway {
     return result;
   }
 
+  /** Set whether a user's profile is public. */
   setUserVisibility(req, userId, isPublic) {
     return this.asUser(req, (token) => this.client.setUserVisibility(token, userId, isPublic));
   }
 
   // ----- Notices from the IAM (phase 3d) -----
 
+  /** The identity events waiting at the IAM service. */
   async pullEvents() {
     return (await this.client.events()).events;
   }
 
+  /** Acknowledge events up to `eventId`. */
   acknowledgeEvents(eventId) {
     return this.client.acknowledgeEvents(eventId);
   }
@@ -440,6 +472,7 @@ export class RemoteIdentityGateway extends IdentityGateway {
     return this.web.checkAppToken(req, rights);
   }
 
+  /** Whether the signed-in user is a platform administrator. */
   async isPlatformAdmin(req) {
     if (!req.session?.userId || !req.session.iamTokens) {
       return false;
@@ -448,6 +481,7 @@ export class RemoteIdentityGateway extends IdentityGateway {
     return Boolean(user?.is_platform_admin);
   }
 
+  /** Export the identity data, as the service account or as the signed-in user. */
   async exportIdentity(req) {
     if (req.serviceAccount) {
       return this.web.exportIdentityAsService(req);

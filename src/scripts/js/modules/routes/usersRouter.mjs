@@ -8,7 +8,9 @@ import express from 'express';
 import { BaseRouter } from './baseRouter.mjs';
 import { IdentityGateway } from '../identity/identityGateway.mjs';
 
+/** The /api/users routes. */
 class UsersRouter extends BaseRouter {
+  /** Register this router's routes. */
   registerRoutes() {
     const router = this.router;
     const requireAuth = this.requireAuth;

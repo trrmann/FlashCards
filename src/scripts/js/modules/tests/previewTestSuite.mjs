@@ -10,6 +10,7 @@ import { launch } from 'puppeteer';
 import fetch from 'node-fetch';
 import { TestResults } from './testResults.mjs';
 
+/** Lighthouse, CSS, HTML, memory and Chrome DevTools checks against every application endpoint. */
 export class PreviewTestSuite {
   static config = {
     baseURL: process.env.TEST_BASE_URL || 'http://localhost:5010',

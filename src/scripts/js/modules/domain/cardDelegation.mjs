@@ -16,6 +16,7 @@ export class CardDelegation {
     PUT: /^\/[0-9a-f-]{36}$/,
   });
 
+  /** Whether a delegate may call `method` on `path`. */
   static allows(method, path) {
     return this.ALLOWED[method]?.test(path) ?? false;
   }

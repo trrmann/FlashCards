@@ -19,6 +19,7 @@ import { LocalTestCase } from './localTestCase.mjs';
 import { ApiSession } from './iamApiTest.mjs';
 import { FlashCardsDatabase } from '../db/flashCardsDatabase.mjs';
 
+/** FlashCards on its own database login, with the real server as a separate process, end to end. */
 export class OwnLoginTest extends LocalTestCase {
   static ROLE = 'fctest_flashcards_svc';
   static PORT = 5093;

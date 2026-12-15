@@ -6,6 +6,7 @@
 
 import { WorkingCopy } from 'platform-db';
 
+/** Starts the working copy's database when WORKING_COPY asks for it. */
 export class WorkingCopyStartup {
   /** This application and its schema at master data. */
   static IDENTITY = Object.freeze({ app: 'flashcards', schema: 'flashcards' });

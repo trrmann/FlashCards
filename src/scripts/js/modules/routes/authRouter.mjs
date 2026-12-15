@@ -10,6 +10,7 @@ import { BaseRouter } from './baseRouter.mjs';
 import { userSettingsService } from '../auth/userSettingsService.mjs';
 import { IdentityGateway } from '../identity/identityGateway.mjs';
 
+/** The /api/auth routes. */
 class AuthRouter extends BaseRouter {
   /** Save the session, as a promise. */
   static saveSession(req) {
@@ -83,6 +84,7 @@ class AuthRouter extends BaseRouter {
     return `/mfa?mode=${step === 'enroll' ? 'enroll' : 'verify'}`;
   }
 
+  /** Register this router's routes. */
   registerRoutes() {
     const router = this.router;
 

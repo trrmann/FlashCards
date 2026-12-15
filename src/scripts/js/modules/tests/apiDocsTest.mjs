@@ -18,6 +18,7 @@ import quizRouter from '../routes/quizRouter.mjs';
 import systemRouter from '../routes/systemRouter.mjs';
 import usersRouter from '../routes/usersRouter.mjs';
 
+/** Every route is documented and every documented route exists. */
 class ApiDocsTest {
   static ROUTERS = [
     [adminRouter, '/api/admin'],

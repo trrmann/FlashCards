@@ -47,6 +47,7 @@ class FakeIamClient {
   }
 }
 
+/** RemoteIdentityGateway with a stand-in IamClient: token refresh, failed refresh sign-out, cached admin flags (no database, no network). */
 export class RemoteIdentityGatewayTest {
   constructor() {
     this.passed = 0;

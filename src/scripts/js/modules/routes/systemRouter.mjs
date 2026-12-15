@@ -9,12 +9,14 @@ import { IdentityGateway } from '../identity/identityGateway.mjs';
 import { AuthRouter } from './authRouter.mjs';
 import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
 
+/** The /api/system routes. */
 class SystemRouter extends BaseRouter {
   static queries = flashCardsDb.constructor.loadNamedSqlStatements(
     'system-queries.sql',
     flashCardsDb.constructor.sqlRoot
   );
 
+  /** Register this router's routes. */
   registerRoutes() {
     const router = this.router;
 

@@ -56,7 +56,7 @@ FlashCards/
         │   ├── identity/         # Identity gateway (IAM phase 3c): one way to reach identity
         │   │   ├── identityGateway.mjs        # base: error answers, helpers
         │   │   ├── remoteIdentityGateway.mjs  # the IAM service over HTTP (the only gateway)
-        │   │   └── index.mjs                  # createIdentityGateway(env)
+        │   │   └── index.mjs                  # IdentityGatewayFactory.createIdentityGateway(env)
         │   ├── routes/           # class XRouter extends BaseRouter
         │   │   ├── baseRouter.mjs
         │   │   ├── systemRouter.mjs  authRouter.mjs  usersRouter.mjs  navigationRouter.mjs

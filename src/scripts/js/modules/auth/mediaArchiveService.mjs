@@ -6,6 +6,7 @@
  */
 import AdmZip from 'adm-zip';
 
+/** Builds the media archive and manifest of a backup and reads them back. */
 class MediaArchiveService {
   static MIME_EXTENSIONS = {
     'image/png': 'png',

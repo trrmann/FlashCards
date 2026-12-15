@@ -10,6 +10,7 @@ import express from 'express';
 import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
 import { IdentityGateway } from '../identity/identityGateway.mjs';
 
+/** Base class of the API routers: the database, the authentication guards and the routes registered by each subclass. */
 export class BaseRouter {
   static queries = null;
 

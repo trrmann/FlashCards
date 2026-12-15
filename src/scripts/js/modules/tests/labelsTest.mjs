@@ -8,6 +8,7 @@ import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
 import { entriesService } from '../auth/entriesService.mjs';
 import { CardLabelChange } from '../domain/cardLabelChange.mjs';
 
+/** Renaming and removing class, lesson and category labels: only the caller's own cards change. */
 class LabelsTest {
   static async run() {
     const target = flashCardsDb.config?.database ?? process.env.DB_PG_DATABASE ?? '';

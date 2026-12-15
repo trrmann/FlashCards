@@ -2,6 +2,7 @@ import { BaseRouter } from './baseRouter.mjs';
 import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
 import { practiceService } from '../auth/practiceService.mjs';
 
+/** The /api/quiz routes. */
 class QuizRouter extends BaseRouter {
   static queries = flashCardsDb.constructor.loadNamedSqlStatements(
     'quiz-queries.sql',
@@ -114,6 +115,7 @@ class QuizRouter extends BaseRouter {
     return questions;
   }
 
+  /** Register this router's routes. */
   registerRoutes() {
     const router = this.router;
 

@@ -17,6 +17,7 @@ class FakeClient {
   }
 }
 
+/** Delay-tolerant sign-in with a stand-in IamClient: an answer at once, late, refused, or asking for MFA. */
 export class DelayLoginTest {
   constructor() {
     this.passed = 0;

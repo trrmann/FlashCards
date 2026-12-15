@@ -18,6 +18,7 @@ import { UserDataService, userDataService } from '../auth/userDataService.mjs';
 import { UserEventConsumer } from '../auth/userEventConsumer.mjs';
 import { QuizRouter } from '../routes/quizRouter.mjs';
 
+/** Deleting a user at the IAM writes a notice and FlashCards' consumer removes that user's data; no foreign keys to the IAM's users remain. */
 export class UserDeletionTest extends LocalTestCase {
   static PASSWORD = 'Deletion#2026x';
   static IAM_PORT = 5094;

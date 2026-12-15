@@ -45,6 +45,7 @@ class StandInCopy {
   }
 }
 
+/** Start-up before the database: listen at once, answer 503 'starting', keep waiting, then serve normally once the database is up. */
 export class StartupTest extends LocalTestCase {
   /** Long enough for at least one full database wait round to give up and restart. */
   static DATABASE_LATE_MS = 2500;

@@ -11,6 +11,7 @@ import { entriesService } from '../auth/entriesService.mjs';
 import entriesRouter from '../routes/entriesRouter.mjs';
 import { delegatesRouter } from '../routes/delegatesRouter.mjs';
 
+/** Acting on behalf of a card owner through the real routes: refused without permission, cards belong to the owner, nothing deletable, permission revocable. */
 export class DelegationTest extends LocalTestCase {
   static PASSWORD = 'Delegate#2026x';
   static IAM_PORT = 5093;

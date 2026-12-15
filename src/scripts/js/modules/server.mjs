@@ -35,7 +35,7 @@ import { flashCardsDb } from './db/flashCardsDatabase.mjs';
 import { PostgresDatabase, DatabaseTargetGuard } from 'platform-db';
 import { WaitingNoticeFiles } from 'platform-framework/waiting';
 import { MaintenanceNotice } from 'platform-framework/maintenance';
-import { createIdentityGateway } from './identity/index.mjs';
+import { IdentityGatewayFactory } from './identity/index.mjs';
 import { entriesService } from './auth/entriesService.mjs';
 import { backupService } from './auth/backupService.mjs';
 import { UserEventConsumer } from './auth/userEventConsumer.mjs';
@@ -49,6 +49,7 @@ import delegatesRouter from './routes/delegatesRouter.mjs';
 import practiceRouter from './routes/practiceRouter.mjs';
 import quizRouter from './routes/quizRouter.mjs';
 
+/** The FlashCards web server: configuration, middleware, pages, the API routers and the identity gateway. */
 export class Server {
   static filePath = fileURLToPath(import.meta.url);
   static directory = path.dirname(this.filePath);
@@ -102,7 +103,7 @@ export class Server {
         env === 'production' ? 'IAM_URL' : `IAM_${suffix ?? String(env).toUpperCase()}_URL`;
       throw new Error(`${variable} is not set; FlashCards signs users in through the IAM service`);
     }
-    return createIdentityGateway({
+    return IdentityGatewayFactory.createIdentityGateway({
       ...processEnv,
       IAM_URL: baseUrl,
       IAM_CLIENT_SECRET:
@@ -156,10 +157,12 @@ export class Server {
     return env.RENDER_GIT_COMMIT ? String(env.RENDER_GIT_COMMIT).slice(0, 7) : null;
   }
 
+  /** Whether the server runs in the production environment. */
   get isProduction() {
     return this.env === 'production';
   }
 
+  /** Log the startup banner with the environment settings. */
   logStartupInfo() {
     console.log('═══════════════════════════════════════════════════════════');
     console.log('🚀 FlashCards Server Starting');
@@ -209,6 +212,7 @@ export class Server {
     };
   }
 
+  /** Configure the Express middleware, starting with trust of the reverse proxy. */
   configureMiddleware() {
     // Trust the reverse proxy (Render/Cloudflare) for secure cookie handling.
     // This ensures X-Forwarded-Proto: https is properly recognized.
@@ -311,6 +315,7 @@ export class Server {
     next();
   }
 
+  /** Register the page routes. */
   registerPageRoutes() {
     const app = this.app;
     const siteData = this.siteData;
@@ -384,6 +389,7 @@ export class Server {
     });
   }
 
+  /** Register the API routes, the API documentation and the routers under /api. */
   registerApiRoutes() {
     const app = this.app;
 

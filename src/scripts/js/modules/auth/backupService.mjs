@@ -24,6 +24,7 @@ import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
 import { mediaArchiveService } from './mediaArchiveService.mjs';
 import { IdentityError, IdentityGateway } from '../identity/identityGateway.mjs';
 
+/** Builds and restores a user's backup file. */
 class BackupService {
   /** Scheduling class for backup work: it yields to users' requests (platform-db QueryScheduler). */
   static WORK = { priority: 'background' };
@@ -187,6 +188,7 @@ class BackupService {
     };
   }
 
+  /** A 400 error saying the backup is invalid for `reason`. */
   static invalid(reason) {
     return new IdentityError(400, `Invalid backup: ${reason}`);
   }

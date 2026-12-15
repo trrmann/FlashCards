@@ -7,7 +7,9 @@ import express from 'express';
 import { BaseRouter } from './baseRouter.mjs';
 import { userSettingsService } from '../auth/userSettingsService.mjs';
 
+/** The /api/navigation routes. */
 class NavigationRouter extends BaseRouter {
+  /** Register this router's routes. */
   registerRoutes() {
     const router = this.router;
 

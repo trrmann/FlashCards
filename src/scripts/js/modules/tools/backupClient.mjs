@@ -20,6 +20,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+/** HTTP client for backing up and restoring through the FlashCards API with a backup token. */
 export class BackupClient {
   static BACKUP_ROOT = path.join(os.homedir(), 'FlashCardsBackups');
   /** 503 answers retried while the services wake, and the pause between tries. */
@@ -61,6 +62,7 @@ export class BackupClient {
     }
   }
 
+  /** Build and send a request to `apiPath` with the token and optional JSON body. */
   send(apiPath, { method = 'GET', json } = {}) {
     const headers = {};
     if (this.token) {
@@ -76,6 +78,7 @@ export class BackupClient {
     });
   }
 
+  /** Request `apiPath` and return the parsed JSON; throws when the answer is an error. */
   async requestJson(apiPath, options) {
     const response = await this.request(apiPath, options);
     const body = await response.json().catch(() => ({}));
@@ -88,6 +91,7 @@ export class BackupClient {
     return body;
   }
 
+  /** The setup status from /api/system/setup-status. */
   async setupStatus() {
     return this.requestJson('/api/system/setup-status');
   }
@@ -105,6 +109,7 @@ export class BackupClient {
     return this.requestJson('/api/admin/backup/access');
   }
 
+  /** Download `apiPath` into `targetFile`. */
   async downloadFile(apiPath, targetFile) {
     const response = await this.request(apiPath);
     if (!response.ok) {
@@ -174,6 +179,7 @@ export class BackupCli {
     };
   }
 
+  /** A BackupClient for `baseUrl`; throws when FLASHCARDS_BACKUP_TOKEN is missing. */
   client(baseUrl) {
     if (!this.token) {
       throw new Error('FLASHCARDS_BACKUP_TOKEN is required (store one with backup-token.sh)');
@@ -181,6 +187,7 @@ export class BackupCli {
     return new BackupClient(baseUrl, this.token);
   }
 
+  /** Download the backup files into `dir`. */
   async download(baseUrl, dir) {
     const client = this.client(baseUrl);
     console.log('Downloading (if the services were asleep, this can take up to a minute)…');
@@ -234,6 +241,7 @@ export class BackupCli {
     return expiresAt - Date.now() <= BackupCli.RENEWAL_DAYS * 86400000 ? 'renew' : 'ok';
   }
 
+  /** Restore from a backup JSON file and an optional media ZIP. */
   async restore(baseUrl, jsonFile, zipFile) {
     if (!jsonFile) {
       throw new Error('usage: restore <url> <backup.json> [media.zip]');

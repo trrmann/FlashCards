@@ -15,6 +15,7 @@ import { LocalTestCase } from './localTestCase.mjs';
 import { BackupClient, BackupCli } from '../tools/backupClient.mjs';
 import { UserDataService } from '../auth/userDataService.mjs';
 
+/** Backups as a service account with an app token, through the real BackupClient: access, export-only token, restore, log entry and refusals. */
 export class BackupTokenTest extends LocalTestCase {
   static PASSWORD = 'BackupToken#2026';
   static PORT = 5090;

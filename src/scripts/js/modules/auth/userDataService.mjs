@@ -12,6 +12,7 @@
 
 import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
 
+/** Removes a user's FlashCards data, and finds and removes data whose user no longer exists in IAM (orphans). */
 export class UserDataService {
   static queries = flashCardsDb.constructor.loadNamedSqlStatements(
     'user-data-queries.sql',

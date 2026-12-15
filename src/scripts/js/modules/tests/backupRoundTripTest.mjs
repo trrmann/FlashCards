@@ -26,6 +26,7 @@ import { mediaArchiveService } from '../auth/mediaArchiveService.mjs';
 import { QuizRouter } from '../routes/quizRouter.mjs';
 import { userSettingsService } from '../auth/userSettingsService.mjs';
 
+/** A full backup (data JSON and media ZIP) rebuilds every table after the database is wiped, including re-creating the admin under a new user id. */
 export class BackupRoundTripTest extends LocalTestCase {
   static PASSWORD = 'RoundTrip#2026';
   static PNG =

@@ -11,7 +11,9 @@ import { userDataService } from '../auth/userDataService.mjs';
 import { backupService } from '../auth/backupService.mjs';
 import { practiceService } from '../auth/practiceService.mjs';
 
+/** The /api/admin routes. */
 class AdminRouter extends BaseRouter {
+  /** Register this router's routes. */
   registerRoutes() {
     const router = this.router;
     const requireAuth = this.requireAuth;

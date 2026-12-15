@@ -12,6 +12,7 @@ import { entriesService } from '../auth/entriesService.mjs';
 import { userSettingsService } from '../auth/userSettingsService.mjs';
 import { mediaArchiveService } from '../auth/mediaArchiveService.mjs';
 
+/** The /api/entries routes. */
 class EntriesRouter extends BaseRouter {
   /** Whose cards a request is about: the signed-in user, or the owner they act for. */
   static cardOwner(req) {
@@ -47,6 +48,7 @@ class EntriesRouter extends BaseRouter {
     return next();
   }
 
+  /** Register this router's routes. */
   registerRoutes() {
     const router = this.router;
     router.use((req, res, next) => this.#actFor(req, res, next));
