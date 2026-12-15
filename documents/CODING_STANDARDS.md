@@ -361,16 +361,16 @@ None. The audit found 0 `style=` attributes, `<style>` blocks, or `.style` uses 
 
 ### Status check of the 2026-11-03 audit (2026-12-14, task-224 step 1; read-only, by search of the current code)
 
-| Item | State today |
-| --- | --- |
-| 0.1 inline SQL | Partly done: queries moved to `src/scripts/sql/pg/*.sql`. Still open: `ILIKE` filter fragments built in JS in `practiceService.mjs` (about 9) and `entriesService.mjs` (3, lines 314-328); partial update builds `col = $n` (`entriesService.mjs:397`). |
-| 0.2 inline styles | Done (none). |
-| 0.3 inline page scripts | Open: 11 inline `<script>` blocks remain in `src/views` (entries, profile, practice, quiz, home, login, logout, and the header, mission and filter-panel partials). |
-| 0.3 closures | Open: `shuffleOptions` closure in `practiceService.mjs:233`; two `shuffle` closures in `quizRouter.mjs:42` and `:72`. |
-| 0.4 responsive | Open: `max-width: 768px` still in `app.css:232` and `pages/practice.css:378`; `min-width: 1920px` still in `styles.css:6`; no `large-screen.css`. |
-| 0.5 deploy | Open: `deploy.sh` still commits with `git add .` and a fixed "Auto-format" message with a Copilot co-author line (lines 514-529); `run_checks` still runs at line 677. |
-| 0.6 tests | Partly done: many focused test scripts exist in `package.json`; `npm test` is still the placeholder that exits 1; no W3C Nu or CSS validator seen. |
-| Other | `practiceService.mjs` still has 16 `console.log` calls. |
+| Item                    | State today                                                                                                                                                                                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.1 inline SQL          | Partly done: queries moved to `src/scripts/sql/pg/*.sql`. Still open: `ILIKE` filter fragments built in JS in `practiceService.mjs` (about 9) and `entriesService.mjs` (3, lines 314-328); partial update builds `col = $n` (`entriesService.mjs:397`). |
+| 0.2 inline styles       | Done (none).                                                                                                                                                                                                                                            |
+| 0.3 inline page scripts | Open: 11 inline `<script>` blocks remain in `src/views` (entries, profile, practice, quiz, home, login, logout, and the header, mission and filter-panel partials).                                                                                     |
+| 0.3 closures            | Open: `shuffleOptions` closure in `practiceService.mjs:233`; two `shuffle` closures in `quizRouter.mjs:42` and `:72`.                                                                                                                                   |
+| 0.4 responsive          | Open: `max-width: 768px` still in `app.css:232` and `pages/practice.css:378`; `min-width: 1920px` still in `styles.css:6`; no `large-screen.css`.                                                                                                       |
+| 0.5 deploy              | Open: `deploy.sh` still commits with `git add .` and a fixed "Auto-format" message with a Copilot co-author line (lines 514-529); `run_checks` still runs at line 677.                                                                                  |
+| 0.6 tests               | Partly done: many focused test scripts exist in `package.json`; `npm test` is still the placeholder that exits 1; no W3C Nu or CSS validator seen.                                                                                                      |
+| Other                   | `practiceService.mjs` still has 16 `console.log` calls.                                                                                                                                                                                                 |
 
 Not checked in this pass: 0.7 data safety (see task-226), 0.8 IAM separation (later phases moved on), the `entriesRouter` route-order and `500` message items.
 
