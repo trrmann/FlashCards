@@ -31,7 +31,7 @@ export class FlashCardsDatabase extends PostgresDatabase {
    */
   async initializeSchema() {
     return this.initializeSchemaFromFile(
-      'pg/flashcards-postgres-schema.sql',
+      'flashcards-postgres-schema.sql',
       'FlashCards Database Initialization'
     );
   }

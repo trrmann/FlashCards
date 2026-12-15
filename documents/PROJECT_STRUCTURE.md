@@ -83,7 +83,7 @@ FlashCards/
         │   ├── pull-prod.sh              # Refresh the local dev database from production (read-only dump)
         │   ├── prod-readonly-check.sh    # Row counts on production, read-only
         │   └── restore.sh                # Restore / recover an empty database in one command
-        └── sql/pg/
+        └── sql/
             ├── flashcards-postgres-schema.sql   # App tables + idempotent migrations
             ├── *-queries.sql                    # Named queries (-- Query: name)
             └── test-queries.sql                 # Test-only (local scratch DB)

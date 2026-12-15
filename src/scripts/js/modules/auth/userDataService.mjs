@@ -14,7 +14,7 @@ import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
 
 export class UserDataService {
   static queries = flashCardsDb.constructor.loadNamedSqlStatements(
-    'pg/user-data-queries.sql',
+    'user-data-queries.sql',
     flashCardsDb.constructor.sqlRoot
   );
 

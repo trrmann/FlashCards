@@ -4,7 +4,7 @@ import { practiceService } from '../auth/practiceService.mjs';
 
 class QuizRouter extends BaseRouter {
   static queries = flashCardsDb.constructor.loadNamedSqlStatements(
-    'pg/quiz-queries.sql',
+    'quiz-queries.sql',
     flashCardsDb.constructor.sqlRoot
   );
 

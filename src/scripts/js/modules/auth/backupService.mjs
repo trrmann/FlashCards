@@ -29,7 +29,7 @@ class BackupService {
   static WORK = { priority: 'background' };
 
   static queries = flashCardsDb.constructor.loadNamedSqlStatements(
-    'pg/backup-queries.sql',
+    'backup-queries.sql',
     flashCardsDb.constructor.sqlRoot
   );
 

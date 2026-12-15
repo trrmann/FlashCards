@@ -1,6 +1,6 @@
 #!/bin/bash
 ################################################################################
-# Read-only production check: runs src/scripts/sql/pg/prod-readonly-checks.sql
+# Read-only production check: runs src/scripts/sql/prod-readonly-checks.sql
 # against the Render database from .env, in a read-only session (any write is
 # refused by PostgreSQL). Prints table names and row counts only; no row contents.
 # Takes no arguments, so it can only ever run that one file.
@@ -24,4 +24,4 @@ DB_PG_PASSWORD="$(env_value DB_PG_PASSWORD)"
 PGPASSWORD="${DB_PG_PASSWORD}" PGCONNECT_TIMEOUT=15 \
   PGOPTIONS='-c default_transaction_read_only=on' \
   psql "host=${DB_PG_EXTERNAL_HOSTNAME} port=${DB_PG_PORT:-5432} dbname=${DB_PG_DATABASE} user=${DB_PG_USER} sslmode=require" \
-  -X -q -v ON_ERROR_STOP=1 -P pager=off -f src/scripts/sql/pg/prod-readonly-checks.sql
+  -X -q -v ON_ERROR_STOP=1 -P pager=off -f src/scripts/sql/prod-readonly-checks.sql

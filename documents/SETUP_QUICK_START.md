@@ -52,7 +52,7 @@ deploy.sh -dev         # local database, health-check wait, log file, and browse
 ```
 
 No manual SQL is needed. On startup the server connects and runs the idempotent IAM and app
-schema files (`src/scripts/sql/pg/*-postgres-schema.sql`). Watch the console for the
+schema files (`src/scripts/sql/*-postgres-schema.sql`). Watch the console for the
 `[n/N] CREATE TABLE …` progress lines and `✅ Schema bootstrap complete!`.
 
 ## 4. Create the first user

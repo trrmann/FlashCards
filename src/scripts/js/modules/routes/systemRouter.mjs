@@ -11,7 +11,7 @@ import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
 
 class SystemRouter extends BaseRouter {
   static queries = flashCardsDb.constructor.loadNamedSqlStatements(
-    'pg/system-queries.sql',
+    'system-queries.sql',
     flashCardsDb.constructor.sqlRoot
   );
 

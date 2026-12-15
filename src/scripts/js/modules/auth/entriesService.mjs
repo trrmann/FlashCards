@@ -7,7 +7,7 @@ import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
 
 class EntriesService {
   static queries = flashCardsDb.constructor.loadNamedSqlStatements(
-    'pg/entries-queries.sql',
+    'entries-queries.sql',
     flashCardsDb.constructor.sqlRoot
   );
 
@@ -16,7 +16,7 @@ class EntriesService {
     ['Class', 'Lesson', 'Category'].map((name) => [
       name.toLowerCase(),
       flashCardsDb.constructor.loadStatement(
-        `pg/flashcards/relabelFlashcards${name}.sql`,
+        `flashcards/relabelFlashcards${name}.sql`,
         flashCardsDb.constructor.sqlRoot
       ),
     ])

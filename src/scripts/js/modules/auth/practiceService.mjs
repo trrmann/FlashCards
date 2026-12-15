@@ -9,7 +9,7 @@ import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
 
 class PracticeService {
   static queries = flashCardsDb.constructor.loadNamedSqlStatements(
-    'pg/practice-queries.sql',
+    'practice-queries.sql',
     flashCardsDb.constructor.sqlRoot
   );
 

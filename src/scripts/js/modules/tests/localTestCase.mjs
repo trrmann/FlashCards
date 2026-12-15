@@ -16,7 +16,7 @@ import { RemoteIdentityGateway } from '../identity/remoteIdentityGateway.mjs';
 
 export class LocalTestCase extends LocalDatabaseTest {
   static testQueries = flashCardsDb.constructor.loadNamedSqlStatements(
-    'pg/test-queries.sql',
+    'test-queries.sql',
     flashCardsDb.constructor.sqlRoot
   );
 

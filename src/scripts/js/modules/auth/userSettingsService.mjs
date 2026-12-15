@@ -9,7 +9,7 @@ import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
 
 export class UserSettingsService {
   static queries = flashCardsDb.constructor.loadNamedSqlStatements(
-    'pg/user-settings-queries.sql',
+    'user-settings-queries.sql',
     flashCardsDb.constructor.sqlRoot
   );
 

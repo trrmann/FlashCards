@@ -3,7 +3,7 @@
  * Common OOP foundation for all route modules: owns the express router,
  * the database handle, and shared authentication/authorization middleware.
  * Subclasses implement registerRoutes() and may define a `static queries`
- * map loaded from the sql/pg folder, following the db/auth module standard.
+ * map loaded from the sql folder, following the db/auth module standard.
  */
 
 import express from 'express';

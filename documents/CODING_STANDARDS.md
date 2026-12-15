@@ -23,10 +23,10 @@ owner-mandated rules to section 0.
 ### 0.1 No inline SQL: all SQL comes from SQL scripts in `src/scripts/sql/`
 
 - Every SQL statement **must** live in its **own** `.sql` file, in the folder of the table it belongs to:
-  `src/scripts/sql/pg/<table>/<verb><Table>.sql` (`users/createUsers.sql`, `users/findUsersById.sql`). The table's
+  `src/scripts/sql/<table>/<verb><Table>.sql` (`users/createUsers.sql`, `users/findUsersById.sql`). The table's
   model class loads it through platform-db's `TableModel` (owner decision, 2026-11-11: the CSE340 data-model method;
   design and adoption guide in platform-db `documents/TABLE_MODELS.md`). SQL that belongs to no table (transactions,
-  locks, introspection) lives the same way in `src/scripts/sql/pg/<area>/`. The exception is a table's three
+  locks, introspection) lives the same way in `src/scripts/sql/<area>/`. The exception is a table's three
   lifecycle scripts, `create<Table>.sql`, `upgrade<Table>.sql` and `defaultLoad<Table>.sql`, which may hold several
   statements (a table and its indexes), run in order. Statements that are the same for every table (count, has
   data, truncate, drop) are written once in `TableModel` and not repeated per table.
@@ -189,7 +189,7 @@ database must never mean losing data. Every change must keep these guarantees:
 - **Documentation lives only in `documents/`.** The root `README.md` is the only doc file allowed
   in the project root.
 - Server code lives in `src/scripts/js/modules/` (`db/`, `auth/` services, `routes/`, `tests/`), SQL in
-  `src/scripts/sql/pg/`, shell scripts in `src/scripts/sh/`, views in `src/views/`, styles in `public/css/`, and client JS in `public/js/`.
+  `src/scripts/sql/`, shell scripts in `src/scripts/sh/`, views in `src/views/`, styles in `public/css/`, and client JS in `public/js/`.
 - **Shell scripts live only in `src/scripts/sh/`** (no scripts in the project root). That folder is on
   the VS Code terminal `PATH` (`.vscode/settings.json` and `FlashCards.code-workspace`), so each
   script must run correctly from **any** working directory: resolve the project root from the
@@ -235,7 +235,7 @@ database must never mean losing data. Every change must keep these guarantees:
 
 ## 5. SQL and the database
 
-- See **0.1**: all SQL lives in per-table folders under `src/scripts/sql/pg/`, one statement per file, loaded by
+- See **0.1**: all SQL lives in per-table folders under `src/scripts/sql/`, one statement per file, loaded by
   the table's model (a `TableModel` subclass that declares `static tableName` and `static requires`).
 - **Always bind values as parameters** (`$1`, `$2`). User input never reaches a `{{slot}}`.
 - **Schema:** each table's `create<Table>.sql` describes the table **as it is now**. The service's

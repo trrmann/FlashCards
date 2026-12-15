@@ -254,7 +254,7 @@ const shouldShowCorrectAnswer = totalAttempts === 0 || noneOfAboveCount / totalA
 ## Migration
 
 `none_of_above_count` (INT, default 0) is part of `CREATE TABLE flashcard_leitner_progress` in
-`src/scripts/sql/pg/flashcards-postgres-schema.sql`, which is bootstrapped idempotently on every server start.
+`src/scripts/sql/flashcards-postgres-schema.sql`, which is bootstrapped idempotently on every server start.
 (The original `add_none_of_above_tracking` migration module no longer exists.)
 
 ## Testing Checklist

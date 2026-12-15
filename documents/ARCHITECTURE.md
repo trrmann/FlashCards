@@ -74,7 +74,7 @@ Despite the folder name, these are the domain services:
 | `backupService`       | Full-dataset export/import (upsert) across IAM and app tables                                                  |
 | `mediaArchiveService` | Media ZIP build/parse (`media/<media_id>.<ext>`), manifest                                                     |
 
-Each service loads its SQL as a static `queries` map, read from a named-query file in `src/scripts/sql/pg/`.
+Each service loads its SQL as a static `queries` map, read from a named-query file in `src/scripts/sql/`.
 
 ### Data layer
 
