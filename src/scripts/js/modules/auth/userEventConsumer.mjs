@@ -63,13 +63,16 @@ export class UserEventConsumer {
 
   /** Pull now and every INTERVAL_MS; failures are logged and retried next time. */
   start() {
-    const run = () =>
-      this.pull().catch((error) =>
-        this.logger.warn(`IAM notices not handled yet: ${error.message}`)
-      );
-    run();
-    this.timer = setInterval(run, this.constructor.INTERVAL_MS);
+    this.#run();
+    this.timer = setInterval(() => this.#run(), this.constructor.INTERVAL_MS);
     this.timer.unref?.();
+  }
+
+  /** Pull once, logging a failure to be retried next time. */
+  #run() {
+    return this.pull().catch((error) =>
+      this.logger.warn(`IAM notices not handled yet: ${error.message}`)
+    );
   }
 
   /** Stop polling. */

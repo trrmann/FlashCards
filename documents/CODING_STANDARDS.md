@@ -370,3 +370,7 @@ None. The audit found 0 `style=` attributes, `<style>` blocks, or `.style` uses 
 ### Object-oriented design (global rules, 2026-11-18 review)
 
 - No domain layer: business rules live in the services (for example the entries and quiz services). Add domain entities (card, quiz, progress) that hold the rules, used by models, services, controllers and pages.
+
+### Standards audit 2026-12-14 (task-270 step 16)
+
+`standards_audit.py` reports 0 on every count: module functions and constants (identity factory is the class `IdentityGatewayFactory`; the tests are classes), named closures (now static or private methods), JSDoc on every class and method, `IdentityError` with private fields, and the SQL layout (`src/scripts/sql/<table>/`, no `pg/` level). Still open and not found by the audit: ILIKE fragments built in JavaScript, the 11 inline page scripts, desktop-first CSS, and the auto-format commit in `deploy.sh`.

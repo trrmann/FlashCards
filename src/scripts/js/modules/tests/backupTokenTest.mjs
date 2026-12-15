@@ -143,18 +143,35 @@ export class BackupTokenTest extends LocalTestCase {
     );
   }
 
+  /**
+   * What `token-state` answers for a token.
+   * @param {string} baseUrl
+   * @param {string|null} token
+   * @returns {Promise<string>}
+   */
+  static state(baseUrl, token) {
+    return new BackupCli({ FLASHCARDS_BACKUP_TOKEN: token ?? '' }).tokenState(baseUrl);
+  }
+
   /** backup.sh asks `token-state`: ok, renew (within 30 days) or invalid; an outage is an error, not "invalid". */
   async checkTokenState() {
     console.log('\nToken state (backup.sh decides whether to get its own token)');
-    const state = (token) =>
-      new BackupCli({ FLASHCARDS_BACKUP_TOKEN: token ?? '' }).tokenState(this.baseUrl);
-    this.check('the backup token: ok', (await state(this.backupToken)) === 'ok');
-    this.check('expiring within 30 days: renew', (await state(this.renewToken)) === 'renew');
-    this.check('no token: invalid', (await state(null)) === 'invalid');
+    this.check(
+      'the backup token: ok',
+      (await BackupTokenTest.state(this.baseUrl, this.backupToken)) === 'ok'
+    );
+    this.check(
+      'expiring within 30 days: renew',
+      (await BackupTokenTest.state(this.baseUrl, this.renewToken)) === 'renew'
+    );
+    this.check(
+      'no token: invalid',
+      (await BackupTokenTest.state(this.baseUrl, null)) === 'invalid'
+    );
     this.check(
       'unknown, or without identity.backup.export: invalid',
-      (await state(`iamsa_00000000_${'x'.repeat(43)}`)) === 'invalid' &&
-        (await state(this.shortToken)) === 'invalid'
+      (await BackupTokenTest.state(this.baseUrl, `iamsa_00000000_${'x'.repeat(43)}`)) ===
+        'invalid' && (await BackupTokenTest.state(this.baseUrl, this.shortToken)) === 'invalid'
     );
     const down = await BackupTokenTest.errorOf(() =>
       new BackupCli({ FLASHCARDS_BACKUP_TOKEN: this.backupToken }).tokenState('http://127.0.0.1:9')

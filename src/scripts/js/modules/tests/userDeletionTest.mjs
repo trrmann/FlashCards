@@ -46,10 +46,9 @@ export class UserDeletionTest extends LocalTestCase {
   }
 
   async seed() {
-    const make = (name) => this.registerUser(name);
-    const admin = await make('del_admin');
-    const alice = await make('del_alice');
-    const bob = await make('del_bob');
+    const admin = await this.registerUser('del_admin');
+    const alice = await this.registerUser('del_alice');
+    const bob = await this.registerUser('del_bob');
 
     const aliceCard = await entriesService.createFlashcard(
       alice.user_id,

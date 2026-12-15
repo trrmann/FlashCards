@@ -10,6 +10,16 @@ import { CardLabelChange } from '../domain/cardLabelChange.mjs';
 
 /** Renaming and removing class, lesson and category labels: only the caller's own cards change. */
 class LabelsTest {
+  /**
+   * Apply a label change to one user's cards.
+   * @param {string} mine The user id.
+   * @param {object} change A CardLabelChange.
+   * @returns {Promise<number>} Cards changed.
+   */
+  static relabel(mine, change) {
+    return entriesService.relabelFlashcards(mine, change);
+  }
+
   static async run() {
     const target = flashCardsDb.config?.database ?? process.env.DB_PG_DATABASE ?? '';
     assert.match(target, /_local$/, 'a local scratch database only');
@@ -22,14 +32,23 @@ class LabelsTest {
     ]) {
       await entriesService.createFlashcard(user, 'q', 'a', lesson, 'Facts', flashClass);
     }
-    const run = (change) => entriesService.relabelFlashcards(mine, change);
     const inBio = { type: 'lesson', from: 'One', to: 'First', inClass: 'Bio' };
-    assert.equal(await run(CardLabelChange.rename(inBio)), 1, 'only my card in that class');
     assert.equal(
-      await run(CardLabelChange.rename({ type: 'class', from: 'Bio', to: 'Biology' })),
+      await LabelsTest.relabel(mine, CardLabelChange.rename(inBio)),
+      1,
+      'only my card in that class'
+    );
+    assert.equal(
+      await LabelsTest.relabel(
+        mine,
+        CardLabelChange.rename({ type: 'class', from: 'Bio', to: 'Biology' })
+      ),
       1
     );
-    assert.equal(await run(CardLabelChange.removal({ type: 'category', name: 'Facts' })), 2);
+    assert.equal(
+      await LabelsTest.relabel(mine, CardLabelChange.removal({ type: 'category', name: 'Facts' })),
+      2
+    );
     const cards = await entriesService.getUserFlashcards(mine);
     assert.equal(cards.length, 2, 'removing a label keeps the cards');
     assert.deepEqual(cards.map((card) => card.class).sort(), ['Biology', 'Chem']);

@@ -241,10 +241,11 @@ export class PreviewTestSuite {
                 for (let j = 0; j < rules.length; j++) {
                   const rule = rules[j];
                   // Check for common CSS issues
+                  const { style: declared } = rule;
                   if (
-                    rule.style &&
-                    (rule.style.all === 'inherit' ||
-                      (rule.style.width === '100%' && rule.style.height === '100%'))
+                    declared &&
+                    (declared.all === 'inherit' ||
+                      (declared.width === '100%' && declared.height === '100%'))
                   ) {
                     issues.push(`Potential layout issue in rule ${j}`);
                   }

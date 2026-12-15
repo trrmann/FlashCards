@@ -19,18 +19,49 @@ class EntriesRouter extends BaseRouter {
     return req.cardOwnerId ?? req.session.userId;
   }
 
+  /**
+   * Answer with an error body.
+   * @param {object} res
+   * @param {number} status
+   * @param {string} message
+   */
+  static refuse(res, status, message) {
+    return res.status(status).json({ status: 'error', message });
+  }
+
+  /**
+   * An exported block reference as a create/update block descriptor, resolving media against the uploaded archive.
+   * @param {Map} archiveMedia Media of the uploaded archive by reference.
+   * @param {{count: number}} skipped Counts references whose media is missing.
+   * @param {string} form
+   * @param {string} mediaRef
+   * @returns {object}
+   */
+  static blockFrom(archiveMedia, skipped, form, mediaRef) {
+    if (!form || form === 'text' || form === 'text_tts') {
+      return { form: form || 'text' };
+    }
+    const item = mediaRef ? archiveMedia.get(mediaRef) : null;
+    if (!item) {
+      if (mediaRef) {
+        skipped.count += 1;
+      }
+      return { form: 'text' };
+    }
+    return { form, media: item.dataUrl };
+  }
+
   /** `?onBehalfOf=<username>`: only for the permitted operations, and only with the owner's grant. */
   async #actFor(req, res, next) {
     const username = req.query[CardDelegation.PARAMETER];
     if (username === undefined) {
       return next();
     }
-    const refuse = (status, message) => res.status(status).json({ status: 'error', message });
     if (!req.session.userId) {
-      return refuse(401, 'Not authenticated');
+      return EntriesRouter.refuse(res, 401, 'Not authenticated');
     }
     if (typeof username !== 'string' || !CardDelegation.allows(req.method, req.path)) {
-      return refuse(403, 'That cannot be done on behalf of another user');
+      return EntriesRouter.refuse(res, 403, 'That cannot be done on behalf of another user');
     }
     try {
       req.cardOwnerId = await delegationService.ownerFor(
@@ -40,10 +71,10 @@ class EntriesRouter extends BaseRouter {
       );
     } catch (error) {
       if (error.statusCode) {
-        return refuse(error.statusCode, error.message);
+        return EntriesRouter.refuse(res, error.statusCode, error.message);
       }
       console.error('Delegation check error:', error.message);
-      return refuse(500, 'Failed to check the permission');
+      return EntriesRouter.refuse(res, 500, 'Failed to check the permission');
     }
     return next();
   }
@@ -364,20 +395,7 @@ class EntriesRouter extends BaseRouter {
 
         // Turn an exported block reference into a create/update block
         // descriptor, resolving media ids against the uploaded archive.
-        let skippedMedia = 0;
-        const blockFrom = (form, mediaRef) => {
-          if (!form || form === 'text' || form === 'text_tts') {
-            return { form: form || 'text' };
-          }
-          const item = mediaRef ? archiveMedia.get(mediaRef) : null;
-          if (!item) {
-            if (mediaRef) {
-              skippedMedia += 1;
-            }
-            return { form: 'text' };
-          }
-          return { form, media: item.dataUrl };
-        };
+        const skipped = { count: 0 };
 
         if (!Array.isArray(entries)) {
           return res.status(400).json({
@@ -437,14 +455,24 @@ class EntriesRouter extends BaseRouter {
 
         for (const entry of validEntries) {
           try {
-            const questionBlock = blockFrom(entry.question_form, entry.question_media);
-            const answerBlock = blockFrom(entry.answer_form, entry.answer_media);
+            const questionBlock = EntriesRouter.blockFrom(
+              archiveMedia,
+              skipped,
+              entry.question_form,
+              entry.question_media
+            );
+            const answerBlock = EntriesRouter.blockFrom(
+              archiveMedia,
+              skipped,
+              entry.answer_form,
+              entry.answer_media
+            );
             let options;
             if (Array.isArray(entry.options)) {
               options = entry.options.map((option) => ({
                 text: option.text,
                 isCorrect: option.isCorrect,
-                ...blockFrom(option.form, option.media),
+                ...EntriesRouter.blockFrom(archiveMedia, skipped, option.form, option.media),
               }));
             }
 
@@ -525,7 +553,7 @@ class EntriesRouter extends BaseRouter {
           created: importedCards.length,
           updated: updatedCards.length,
           errors: errors.length > 0 ? errors : null,
-          skippedMedia: skippedMedia > 0 ? skippedMedia : 0,
+          skippedMedia: skipped.count,
           imported: importedCards,
           updatedEntries: updatedCards,
         });

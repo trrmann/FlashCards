@@ -8,8 +8,6 @@ import { DelayTolerantIdentity } from 'platform-framework/identity';
 import { RemoteIdentityGateway } from '../identity/remoteIdentityGateway.mjs';
 import { IdentityError } from '../identity/identityGateway.mjs';
 
-const USER = { user_id: 'u1', username: 'ann', email: 'a@example.com' };
-
 /** A client whose login is scripted per check. */
 class FakeClient {
   constructor(login) {
@@ -19,6 +17,13 @@ class FakeClient {
 
 /** Delay-tolerant sign-in with a stand-in IamClient: an answer at once, late, refused, or asking for MFA. */
 export class DelayLoginTest {
+  static USER = { user_id: 'u1', username: 'ann', email: 'a@example.com' };
+
+  /** A request with an empty session. */
+  static session() {
+    return { session: {} };
+  }
+
   constructor() {
     this.passed = 0;
     this.failed = 0;
@@ -60,12 +65,14 @@ export class DelayLoginTest {
 
   async execute() {
     console.log('Delay-tolerant sign-in');
-    const session = () => ({ session: {} });
 
     const fast = DelayLoginTest.gateway(
-      DelayLoginTest.later(1, { tokens: { access_token: 'a', refresh_token: 'r' }, user: USER })
+      DelayLoginTest.later(1, {
+        tokens: { access_token: 'a', refresh_token: 'r' },
+        user: DelayLoginTest.USER,
+      })
     );
-    const req1 = session();
+    const req1 = DelayLoginTest.session();
     const user = await fast.startLogin(req1, 'ann', 'pw');
     this.check(
       'a quick answer signs in at once and keeps the tokens in the session',
@@ -75,9 +82,12 @@ export class DelayLoginTest {
     );
 
     const slow = DelayLoginTest.gateway(
-      DelayLoginTest.later(120, { tokens: { access_token: 'b', refresh_token: 'r' }, user: USER })
+      DelayLoginTest.later(120, {
+        tokens: { access_token: 'b', refresh_token: 'r' },
+        user: DelayLoginTest.USER,
+      })
     );
-    const req2 = session();
+    const req2 = DelayLoginTest.session();
     const waiting = await slow.startLogin(req2, 'ann', 'pw');
     this.check(
       'a slow answer is pending and the session remembers the wait',
@@ -103,7 +113,7 @@ export class DelayLoginTest {
         true
       )
     );
-    const req3 = session();
+    const req3 = DelayLoginTest.session();
     await wrong.startLogin(req3, 'ann', 'bad');
     await new Promise((resolve) => setTimeout(resolve, 150));
     const refused = await DelayLoginTest.errorOf(wrong.pendingLogin(req3));
@@ -115,14 +125,14 @@ export class DelayLoginTest {
     const mfa = DelayLoginTest.gateway(
       DelayLoginTest.later(1, { mfa_required: true, mfa_token: 't1', mfa_methods: ['totp'] })
     );
-    const req4 = session();
+    const req4 = DelayLoginTest.session();
     const step = await mfa.startLogin(req4, 'ann', 'pw');
     this.check(
       'an MFA request keeps its token in the session, not tokens',
       step.mfa_required === true && req4.session.iamMfa.token === 't1' && !req4.session.iamTokens
     );
 
-    const none = await DelayLoginTest.errorOf(fast.pendingLogin(session()));
+    const none = await DelayLoginTest.errorOf(fast.pendingLogin(DelayLoginTest.session()));
     this.check('no waiting sign-in is a 401', none instanceof IdentityError && none.status === 401);
 
     console.log(`${this.passed} passed, ${this.failed} failed`);

@@ -165,10 +165,8 @@ class BackupService {
         `format ${backup.version || 'unknown'} is no longer restored (3.0 or later)`
       );
     }
-    const pick = (tables) =>
-      Object.fromEntries(tables.filter((t) => backup.data[t]).map((t) => [t, backup.data[t]]));
-    const identityData = pick(BackupService.identityTables);
-    const appData = pick(BackupService.appTables);
+    const identityData = BackupService.pick(backup.data, BackupService.identityTables);
+    const appData = BackupService.pick(backup.data, BackupService.appTables);
     if (!appData.user_settings) {
       const settings = (backup.data.users || [])
         .map((user) => {
@@ -186,6 +184,30 @@ class BackupService {
       identity: Object.keys(identityData).length ? { data: identityData } : null,
       flashcards: { data: appData },
     };
+  }
+
+  /**
+   * The named tables present in the backup data.
+   * @param {object} data
+   * @param {string[]} tables
+   * @returns {object}
+   */
+  static pick(data, tables) {
+    return Object.fromEntries(tables.filter((t) => data[t]).map((t) => [t, data[t]]));
+  }
+
+  /**
+   * Clear a media reference that is not in the backup or the database, with a warning.
+   * @param {Set<string>} available Media ids that exist.
+   * @param {string[]} warnings
+   * @param {object} row
+   * @param {string} column
+   */
+  static scrub(available, warnings, row, column) {
+    if (row[column] && !available.has(row[column])) {
+      warnings.push(`Cleared ${column} ${row[column]}: media not available`);
+      row[column] = null;
+    }
   }
 
   /** A 400 error saying the backup is invalid for `reason`. */
@@ -217,18 +239,12 @@ class BackupService {
     for (const row of rows) {
       available.add(row.media_id);
     }
-    const scrub = (row, column) => {
-      if (row[column] && !available.has(row[column])) {
-        warnings.push(`Cleared ${column} ${row[column]}: media not available`);
-        row[column] = null;
-      }
-    };
     for (const row of data.flashcards || []) {
-      scrub(row, 'question_media_id');
-      scrub(row, 'answer_media_id');
+      BackupService.scrub(available, warnings, row, 'question_media_id');
+      BackupService.scrub(available, warnings, row, 'answer_media_id');
     }
     for (const row of data.flashcard_options || []) {
-      scrub(row, 'option_media_id');
+      BackupService.scrub(available, warnings, row, 'option_media_id');
     }
   }
 

@@ -6,10 +6,13 @@ import { delegationService } from '../auth/delegationService.mjs';
 
 /** The /api/delegates routes. */
 export class DelegatesRouter extends BaseRouter {
-  /** Register this router's routes. */
-  registerRoutes() {
-    const router = this.router;
-    const answer = (work) => async (req, res) => {
+  /**
+   * A handler that runs `work(identity, ownerId, username)` and answers with the owner's delegates.
+   * @param {Function} work
+   * @returns {Function}
+   */
+  static answer(work) {
+    return async (req, res) => {
       try {
         const identity = BaseRouter.identity(req);
         const ownerId = req.session.userId;
@@ -24,23 +27,31 @@ export class DelegatesRouter extends BaseRouter {
         return res.status(500).json({ status: 'error', message: 'Failed to manage access' });
       }
     };
+  }
 
+  /** Register this router's routes. */
+  registerRoutes() {
+    const router = this.router;
     router.get(
       '/',
       this.requireAuth,
-      answer(async () => {})
+      DelegatesRouter.answer(async () => {})
     );
     router.post(
       '/',
       this.requireAuth,
       express.json(),
-      answer((identity, ownerId, name) => delegationService.allow(identity, ownerId, name))
+      DelegatesRouter.answer((identity, ownerId, name) =>
+        delegationService.allow(identity, ownerId, name)
+      )
     );
     router.post(
       '/remove',
       this.requireAuth,
       express.json(),
-      answer((identity, ownerId, name) => delegationService.withdraw(identity, ownerId, name))
+      DelegatesRouter.answer((identity, ownerId, name) =>
+        delegationService.withdraw(identity, ownerId, name)
+      )
     );
   }
 }
