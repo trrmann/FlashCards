@@ -1,7 +1,7 @@
 # Leitner Box System
 
 FlashCards schedules practice with a 3-box Leitner system. Implementation is in
-`src/scripts/js/modules/auth/practiceService.mjs` and `src/scripts/sql/pg/practice-queries.sql`.
+`src/scripts/js/modules/auth/practiceService.mjs` and `src/scripts/sql/practice-queries.sql`.
 State lives in `flashcard_leitner_progress` (one row per user per accessible card). The older
 `leitner_boxes` table is not used.
 

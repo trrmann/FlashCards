@@ -5,9 +5,10 @@
 
 import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
 
+/** Flashcards, their options and media, and sharing. */
 class EntriesService {
   static queries = flashCardsDb.constructor.loadNamedSqlStatements(
-    'pg/entries-queries.sql',
+    'entries-queries.sql',
     flashCardsDb.constructor.sqlRoot
   );
 
@@ -16,7 +17,7 @@ class EntriesService {
     ['Class', 'Lesson', 'Category'].map((name) => [
       name.toLowerCase(),
       flashCardsDb.constructor.loadStatement(
-        `pg/flashcards/relabelFlashcards${name}.sql`,
+        `flashcards/relabelFlashcards${name}.sql`,
         flashCardsDb.constructor.sqlRoot
       ),
     ])
@@ -69,6 +70,7 @@ class EntriesService {
     return result.rows[0].media_id;
   }
 
+  /** One media item by id, or null. */
   async getMedia(mediaId) {
     const result = await this.database.query(this.constructor.queries.select_media, [mediaId]);
     return result.rows[0] || null;
@@ -234,6 +236,7 @@ class EntriesService {
     await this.database.query(this.constructor.queries.delete_unreferenced_media, [userId]);
   }
 
+  /** The options of one flashcard. */
   async getFlashcardOptions(flashcardId) {
     const result = await this.database.query(this.constructor.queries.select_flashcard_options, [
       flashcardId,
@@ -241,6 +244,7 @@ class EntriesService {
     return result.rows;
   }
 
+  /** The options of several flashcards in one query. */
   async getOptionsForCards(flashcardIds) {
     const result = await this.database.query(this.constructor.queries.select_options_for_cards, [
       flashcardIds,
@@ -304,6 +308,7 @@ class EntriesService {
     return trimmed;
   }
 
+  /** A user's flashcards matching the given filters. */
   async getUserFlashcardsFiltered(userId, filters = {}) {
     const filterConditions = [];
     const params = [userId];
@@ -551,6 +556,7 @@ class EntriesService {
     return results;
   }
 
+  /** Share a flashcard the owner owns with another user; refused when the owner does not own it. */
   async shareFlashcard(flashcardId, ownerId, recipientId) {
     // Verify ownership
     const checkResult = await this.database.query(this.constructor.queries.select_flashcard_owner, [

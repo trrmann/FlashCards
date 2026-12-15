@@ -37,6 +37,7 @@ export class CardLabelChange {
     return new CardLabelChange(type, change.from, null, change.inClass);
   }
 
+  /** The kind of change. */
   get type() {
     return this.#type;
   }

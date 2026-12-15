@@ -14,9 +14,10 @@ import { IamClient } from 'iam-service/client';
 import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
 import { RemoteIdentityGateway } from '../identity/remoteIdentityGateway.mjs';
 
+/** Base class for tests on the local scratch database: resets the iam and flashcards domains and starts the IAM service. */
 export class LocalTestCase extends LocalDatabaseTest {
   static testQueries = flashCardsDb.constructor.loadNamedSqlStatements(
-    'pg/test-queries.sql',
+    'test-queries.sql',
     flashCardsDb.constructor.sqlRoot
   );
 

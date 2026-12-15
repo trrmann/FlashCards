@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PostgresDatabase } from 'platform-db';
 
+/** The FlashCards PostgreSQL database: named queries run with a scheduling class so users' requests come first. */
 export class FlashCardsDatabase extends PostgresDatabase {
   /**
    * Scheduling classes (platform-db QueryScheduler) for named queries; everything else is
@@ -31,7 +32,7 @@ export class FlashCardsDatabase extends PostgresDatabase {
    */
   async initializeSchema() {
     return this.initializeSchemaFromFile(
-      'pg/flashcards-postgres-schema.sql',
+      'flashcards-postgres-schema.sql',
       'FlashCards Database Initialization'
     );
   }

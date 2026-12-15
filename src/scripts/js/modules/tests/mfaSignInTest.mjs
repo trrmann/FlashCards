@@ -12,6 +12,7 @@ import { Server } from '../server.mjs';
 import { LocalTestCase } from './localTestCase.mjs';
 import { ApiSession } from './iamApiTest.mjs';
 
+/** MFA sign-in: enrollment, verification, a wrong code refused, and a plain user signing in without MFA. */
 export class MfaSignInTest extends LocalTestCase {
   static PORT = 5088;
   static IAM_PORT = 5089;

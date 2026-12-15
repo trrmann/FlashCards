@@ -45,6 +45,7 @@ class StandInCopy {
   }
 }
 
+/** Start-up before the database: listen at once, answer 503 'starting', keep waiting, then serve normally once the database is up. */
 export class StartupTest extends LocalTestCase {
   /** Long enough for at least one full database wait round to give up and restart. */
   static DATABASE_LATE_MS = 2500;
@@ -176,19 +177,13 @@ export class StartupTest extends LocalTestCase {
         copy.events.join() === 'guard,load' && server.ready
       );
       copy.writable = false;
-      const post = (path) =>
-        fetch(`${base}${path}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: '{}',
-        });
       this.check(
         'a change is refused while it cannot be kept (503)',
-        (await post('/api/entries')).status === 503
+        (await StartupTest.post(base, '/api/entries')).status === 503
       );
       this.check(
         'signing in is not held back (it only touches local sessions)',
-        (await post('/api/auth/login')).status !== 503
+        (await StartupTest.post(base, '/api/auth/login')).status !== 503
       );
       this.check('pages still read', (await fetch(`${base}/login`)).status === 200);
       this.check(
@@ -297,15 +292,13 @@ export class StartupTest extends LocalTestCase {
    */
   checkSchedulingClasses() {
     console.log('\nScheduling classes');
-    const sqlFor = (name) =>
-      [...PostgresDatabase.queryNames].find(([, queryName]) => queryName === name)?.[0];
     this.check(
       'insert_import_export_log is background',
-      this.database.classify(sqlFor('insert_import_export_log')) === 'background'
+      this.database.classify(StartupTest.sqlFor('insert_import_export_log')) === 'background'
     );
     this.check(
       'select_user_flashcards is interactive',
-      this.database.classify(sqlFor('select_user_flashcards')) === 'interactive'
+      this.database.classify(StartupTest.sqlFor('select_user_flashcards')) === 'interactive'
     );
     this.check('backup work is background', BackupService.WORK.priority === 'background');
   }
@@ -417,14 +410,12 @@ export class StartupTest extends LocalTestCase {
   checkSharedPackageVersions() {
     console.log('\nShared package versions');
     const root = path.resolve(Server.projectRoot, 'node_modules');
-    const read = (name) =>
-      JSON.parse(fs.readFileSync(path.join(root, name, 'package.json'), 'utf8'));
     const wanted = [];
     for (const dependent of ['.', 'iam-service', 'request-queue']) {
       const manifest =
         dependent === '.'
           ? JSON.parse(fs.readFileSync(path.join(Server.projectRoot, 'package.json'), 'utf8'))
-          : read(dependent);
+          : StartupTest.readPackage(root, dependent);
       for (const [name, spec] of Object.entries(manifest.dependencies || {})) {
         const tag = /#v(\d+\.\d+\.\d+)$/.exec(spec);
         if (tag) {
@@ -433,15 +424,48 @@ export class StartupTest extends LocalTestCase {
       }
     }
     const mismatches = wanted
-      .filter(([, name, version]) => read(name).version !== version)
+      .filter(([, name, version]) => StartupTest.readPackage(root, name).version !== version)
       .map(
-        ([by, name, version]) => `${by} wants ${name} ${version}, installed ${read(name).version}`
+        ([by, name, version]) =>
+          `${by} wants ${name} ${version}, installed ${StartupTest.readPackage(root, name).version}`
       );
     this.check(
       'every shared package is installed at the version its dependents ask for',
       wanted.length >= 4 && mismatches.length === 0,
       mismatches.join('; ')
     );
+  }
+
+  /**
+   * POST an empty JSON body.
+   * @param {string} base
+   * @param {string} path
+   */
+  static post(base, path) {
+    return fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+  }
+
+  /**
+   * The SQL text registered under a query name.
+   * @param {string} name
+   * @returns {string|undefined}
+   */
+  static sqlFor(name) {
+    return [...PostgresDatabase.queryNames].find(([, queryName]) => queryName === name)?.[0];
+  }
+
+  /**
+   * The parsed package.json of an installed package.
+   * @param {string} root The node_modules folder.
+   * @param {string} name
+   * @returns {object}
+   */
+  static readPackage(root, name) {
+    return JSON.parse(fs.readFileSync(path.join(root, name, 'package.json'), 'utf8'));
   }
 
   async run() {

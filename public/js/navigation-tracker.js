@@ -13,6 +13,7 @@ class NavigationTracker {
     this.init();
   }
 
+  /** Record the current page and keep recording navigation. */
   init() {
     // Track page on load
     this.trackCurrentPage();

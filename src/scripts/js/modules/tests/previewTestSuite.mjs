@@ -10,6 +10,7 @@ import { launch } from 'puppeteer';
 import fetch from 'node-fetch';
 import { TestResults } from './testResults.mjs';
 
+/** Lighthouse, CSS, HTML, memory and Chrome DevTools checks against every application endpoint. */
 export class PreviewTestSuite {
   static config = {
     baseURL: process.env.TEST_BASE_URL || 'http://localhost:5010',
@@ -240,10 +241,11 @@ export class PreviewTestSuite {
                 for (let j = 0; j < rules.length; j++) {
                   const rule = rules[j];
                   // Check for common CSS issues
+                  const { style: declared } = rule;
                   if (
-                    rule.style &&
-                    (rule.style.all === 'inherit' ||
-                      (rule.style.width === '100%' && rule.style.height === '100%'))
+                    declared &&
+                    (declared.all === 'inherit' ||
+                      (declared.width === '100%' && declared.height === '100%'))
                   ) {
                     issues.push(`Potential layout issue in rule ${j}`);
                   }

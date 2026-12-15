@@ -56,7 +56,7 @@ FlashCards/
         │   ├── identity/         # Identity gateway (IAM phase 3c): one way to reach identity
         │   │   ├── identityGateway.mjs        # base: error answers, helpers
         │   │   ├── remoteIdentityGateway.mjs  # the IAM service over HTTP (the only gateway)
-        │   │   └── index.mjs                  # createIdentityGateway(env)
+        │   │   └── index.mjs                  # IdentityGatewayFactory.createIdentityGateway(env)
         │   ├── routes/           # class XRouter extends BaseRouter
         │   │   ├── baseRouter.mjs
         │   │   ├── systemRouter.mjs  authRouter.mjs  usersRouter.mjs  navigationRouter.mjs
@@ -83,7 +83,7 @@ FlashCards/
         │   ├── pull-prod.sh              # Refresh the local dev database from production (read-only dump)
         │   ├── prod-readonly-check.sh    # Row counts on production, read-only
         │   └── restore.sh                # Restore / recover an empty database in one command
-        └── sql/pg/
+        └── sql/
             ├── flashcards-postgres-schema.sql   # App tables + idempotent migrations
             ├── *-queries.sql                    # Named queries (-- Query: name)
             └── test-queries.sql                 # Test-only (local scratch DB)

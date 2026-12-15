@@ -63,6 +63,7 @@ export class ApiSession {
   }
 }
 
+/** Exercises every /api/iam endpoint over HTTP as several users with different roles: success, validation, authentication, authorization and not-found. */
 export class IamApiTest extends LocalTestCase {
   static PORT = 5098;
   static PASSWORD = 'IamApi#2026';

@@ -11,6 +11,7 @@ import { entriesService } from '../auth/entriesService.mjs';
 import entriesRouter from '../routes/entriesRouter.mjs';
 import { delegatesRouter } from '../routes/delegatesRouter.mjs';
 
+/** Acting on behalf of a card owner through the real routes: refused without permission, cards belong to the owner, nothing deletable, permission revocable. */
 export class DelegationTest extends LocalTestCase {
   static PASSWORD = 'Delegate#2026x';
   static IAM_PORT = 5093;
@@ -37,6 +38,18 @@ export class DelegationTest extends LocalTestCase {
     return { status: response.status, body: await response.json() };
   }
 
+  /**
+   * Create a card as `user` on behalf of the owner dg_owner.
+   * @param {object} user
+   */
+  createOnBehalf(user) {
+    return this.call(user, 'POST', '/api/entries?onBehalfOf=dg_owner', {
+      question: 'q',
+      answer: 'a',
+      class: 'Bio',
+    });
+  }
+
   async run() {
     this.assertLocalTarget();
     await this.resetDatabase();
@@ -46,17 +59,11 @@ export class DelegationTest extends LocalTestCase {
       const admin = await this.registerUser('dg_admin');
       const owner = await this.registerUser('dg_owner');
       const helper = await this.registerUser('dg_helper');
-      const create = (user) =>
-        this.call(user, 'POST', '/api/entries?onBehalfOf=dg_owner', {
-          question: 'q',
-          answer: 'a',
-          class: 'Bio',
-        });
-      assert.equal((await create(helper)).status, 403, 'no permission yet');
-      assert.equal((await create(admin)).status, 403, 'an administrator needs it too');
+      assert.equal((await this.createOnBehalf(helper)).status, 403, 'no permission yet');
+      assert.equal((await this.createOnBehalf(admin)).status, 403, 'an administrator needs it too');
       const allowed = await this.call(owner, 'POST', '/api/delegates', { username: 'dg_helper' });
       assert.deepEqual(allowed.body.delegates, [{ username: 'dg_helper' }]);
-      const made = await create(helper);
+      const made = await this.createOnBehalf(helper);
       assert.equal(made.status, 201);
       const id = made.body.flashcard.flashcard_id;
       assert.equal((await entriesService.getUserFlashcards(owner.user_id)).length, 1);
@@ -76,7 +83,7 @@ export class DelegationTest extends LocalTestCase {
       assert.equal(removed.status, 403, 'never delete for someone else');
       assert.equal((await this.call(helper, 'DELETE', `/api/entries/${id}`)).status, 403);
       await this.call(owner, 'POST', '/api/delegates/remove', { username: 'dg_helper' });
-      assert.equal((await create(helper)).status, 403, 'taken back');
+      assert.equal((await this.createOnBehalf(helper)).status, 403, 'taken back');
       console.log('✓ delegation: acting on behalf of a card owner');
     } finally {
       this.server?.close();

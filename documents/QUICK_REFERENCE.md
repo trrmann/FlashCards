@@ -44,7 +44,7 @@ Last deployment log: `.deployment/last-run.log`.
 | Server setup and page routes  | `src/scripts/js/modules/server.mjs` |
 | API routes                    | `src/scripts/js/modules/routes/`    |
 | Business logic                | `src/scripts/js/modules/`           |
-| SQL                           | `src/scripts/sql/pg/`               |
+| SQL                           | `src/scripts/sql/`                  |
 | Database connection/bootstrap | `src/scripts/js/modules/db/`        |
 | Pages                         | `src/views/`                        |
 | Styles                        | `public/css/`                       |

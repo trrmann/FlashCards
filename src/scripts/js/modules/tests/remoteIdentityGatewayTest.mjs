@@ -47,6 +47,7 @@ class FakeIamClient {
   }
 }
 
+/** RemoteIdentityGateway with a stand-in IamClient: token refresh, failed refresh sign-out, cached admin flags (no database, no network). */
 export class RemoteIdentityGatewayTest {
   constructor() {
     this.passed = 0;
@@ -196,25 +197,34 @@ export class RemoteIdentityGatewayTest {
     this.check('an organization change drops cached admin flags', client.count('me') === 2);
   }
 
+  /**
+   * The HTTP status the gateway answers a pass-through request with.
+   * @param {object} gateway
+   * @param {object} req
+   * @param {string} method
+   * @param {string} url
+   * @returns {Promise<number>}
+   */
+  static async answer(gateway, req, method, url) {
+    const res = {
+      status(code) {
+        this.code = code;
+        return this;
+      },
+      json() {
+        return this;
+      },
+    };
+    await gateway.passThrough({ ...req, method, url, body: {} }, res);
+    return res.code;
+  }
+
   /** Only the organizations API passes through; app-only endpoints never reach the service. */
   async checkPassThroughAllowlist() {
     console.log('\nWhat the browser may reach through /api/iam');
     const { client, gateway } = this.gateway();
     client.behavior.callRaw = async () => ({ status: 200, body: { status: 'success' } });
     const req = this.constructor.request({ userId: 'u1', iamTokens: { access_token: 'a' } });
-    const answer = async (method, url) => {
-      const res = {
-        status(code) {
-          this.code = code;
-          return this;
-        },
-        json() {
-          return this;
-        },
-      };
-      await gateway.passThrough({ ...req, method, url, body: {} }, res);
-      return res.code;
-    };
     const blocked = [
       ['POST', '/events/ack'],
       ['GET', '/events'],
@@ -227,7 +237,7 @@ export class RemoteIdentityGatewayTest {
     ];
     const codes = [];
     for (const [method, url] of blocked) {
-      codes.push(await answer(method, url));
+      codes.push(await RemoteIdentityGatewayTest.answer(gateway, req, method, url));
     }
     this.check(
       'app-only and other paths are refused (404) and never reach the service',
@@ -243,7 +253,7 @@ export class RemoteIdentityGatewayTest {
     ];
     const ok = [];
     for (const [method, url] of allowed) {
-      ok.push(await answer(method, url));
+      ok.push(await RemoteIdentityGatewayTest.answer(gateway, req, method, url));
     }
     this.check(
       'the organizations API passes through',

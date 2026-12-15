@@ -18,6 +18,7 @@ import { UserDataService, userDataService } from '../auth/userDataService.mjs';
 import { UserEventConsumer } from '../auth/userEventConsumer.mjs';
 import { QuizRouter } from '../routes/quizRouter.mjs';
 
+/** Deleting a user at the IAM writes a notice and FlashCards' consumer removes that user's data; no foreign keys to the IAM's users remain. */
 export class UserDeletionTest extends LocalTestCase {
   static PASSWORD = 'Deletion#2026x';
   static IAM_PORT = 5094;
@@ -45,10 +46,9 @@ export class UserDeletionTest extends LocalTestCase {
   }
 
   async seed() {
-    const make = (name) => this.registerUser(name);
-    const admin = await make('del_admin');
-    const alice = await make('del_alice');
-    const bob = await make('del_bob');
+    const admin = await this.registerUser('del_admin');
+    const alice = await this.registerUser('del_alice');
+    const bob = await this.registerUser('del_bob');
 
     const aliceCard = await entriesService.createFlashcard(
       alice.user_id,

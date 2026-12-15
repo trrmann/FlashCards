@@ -26,6 +26,7 @@ import { mediaArchiveService } from '../auth/mediaArchiveService.mjs';
 import { QuizRouter } from '../routes/quizRouter.mjs';
 import { userSettingsService } from '../auth/userSettingsService.mjs';
 
+/** A full backup (data JSON and media ZIP) rebuilds every table after the database is wiped, including re-creating the admin under a new user id. */
 export class BackupRoundTripTest extends LocalTestCase {
   static PASSWORD = 'RoundTrip#2026';
   static PNG =
@@ -462,16 +463,29 @@ export class BackupRoundTripTest extends LocalTestCase {
   }
 
   /**
+   * Random bytes as hex.
+   * @param {number} bytes
+   * @returns {string}
+   */
+  static random(bytes) {
+    return crypto.randomBytes(bytes).toString('hex');
+  }
+
+  /**
    * Passkeys (iam-service v0.10): a domain grant, the organization's application list, and a cross-app passkey with
    * its applications. Stored through the IAM's own table models (a `Passkey` object, iam-service MIGRATION.md L31): a real passkey needs a browser ceremony (proven in
    * iam-service's test:passkeys-ui); the round trip only needs rows.
    */
   async seedPasskeys(admin, alice, org, aliceToken) {
-    const model = (table) => this.iamModel(table);
-    await model('passkey_grants').insert(alice.user_id, 'applications', null, admin.user_id);
+    await this.iamModel('passkey_grants').insert(
+      alice.user_id,
+      'applications',
+      null,
+      admin.user_id
+    );
     await this.api(aliceToken, 'PUT', `/organizations/${org.org_id}/applications/flashcards`);
-    const apps = await model('applications').byKeys(['flashcards', 'heros-companion']);
-    const passkeys = model('user_passkeys');
+    const apps = await this.iamModel('applications').byKeys(['flashcards', 'heros-companion']);
+    const passkeys = this.iamModel('user_passkeys');
     const Passkey = passkeys.constructor.ENTITY;
     const passkey = await passkeys.insert(
       Passkey.create({
@@ -485,7 +499,7 @@ export class BackupRoundTripTest extends LocalTestCase {
         rpId: 'iam.example.test',
       })
     );
-    await model('passkey_applications').add(
+    await this.iamModel('passkey_applications').add(
       passkey.id,
       apps.map((app) => app.id)
     );
@@ -501,30 +515,28 @@ export class BackupRoundTripTest extends LocalTestCase {
    * models (the flow is tested in iam-service: test:mfa, and here in test:mfa).
    */
   async seedMfa(alice) {
-    const random = (bytes) => crypto.randomBytes(bytes).toString('hex');
     await this.iamModel('user_mfa').setPending(
       alice.user_id,
-      random(48),
+      BackupRoundTripTest.random(48),
       new Date(Date.now() + 10 * 60 * 1000)
     );
     await this.iamModel('user_mfa').enable(alice.user_id, Totp.stepAt());
     await this.iamModel('user_recovery_codes').replace(
       alice.user_id,
-      Array.from({ length: 10 }, () => random(32))
+      Array.from({ length: 10 }, () => BackupRoundTripTest.random(32))
     );
-    await this.iamModel('mfa_key_check').recordIfMissing(random(32));
+    await this.iamModel('mfa_key_check').recordIfMissing(BackupRoundTripTest.random(32));
   }
 
   async seedPhase3e(admin, alice, org) {
-    const model = (table) => this.iamModel(table);
-    await model('audit_log').insert({
+    await this.iamModel('audit_log').insert({
       actorId: admin.user_id,
       appKey: 'flashcards',
       action: 'round-trip.seed',
       targetUserId: alice.user_id,
       details: { note: 'Round trip', list: [1, 2] },
     });
-    await model('invitations').insert({
+    await this.iamModel('invitations').insert({
       tokenHash: crypto.randomBytes(32).toString('hex'),
       appKey: 'flashcards',
       roleNames: ['user'],
@@ -534,15 +546,20 @@ export class BackupRoundTripTest extends LocalTestCase {
       createdBy: admin.user_id,
       days: 7,
     });
-    await model('role_requests').insert(alice.user_id, 'flashcards', ['admin'], 'Round trip');
+    await this.iamModel('role_requests').insert(
+      alice.user_id,
+      'flashcards',
+      ['admin'],
+      'Round trip'
+    );
     // Alice (the organization's owner) may impersonate its members, no reason needed (iam-service v0.12).
-    await model('impersonation_delegations').upsert({
+    await this.iamModel('impersonation_delegations').upsert({
       userId: alice.user_id,
       orgId: org.org_id,
       skipReason: true,
       grantedBy: admin.user_id,
     });
-    await model('resource_grants').upsert({
+    await this.iamModel('resource_grants').upsert({
       appKey: 'flashcards',
       userId: alice.user_id,
       resourceType: 'deck',

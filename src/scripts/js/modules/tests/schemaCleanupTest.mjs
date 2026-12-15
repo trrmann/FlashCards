@@ -10,6 +10,7 @@
 
 import { LocalTestCase } from './localTestCase.mjs';
 
+/** The bootstrap drops empty leftover app tables in public, keeps those holding rows or referenced from outside, and moves per-user settings out of older layouts. */
 export class SchemaCleanupTest extends LocalTestCase {
   static IAM_PORT = 5096;
 

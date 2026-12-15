@@ -11,7 +11,9 @@ import { userDataService } from '../auth/userDataService.mjs';
 import { backupService } from '../auth/backupService.mjs';
 import { practiceService } from '../auth/practiceService.mjs';
 
+/** The /api/admin routes. */
 class AdminRouter extends BaseRouter {
+  /** Register this router's routes. */
   registerRoutes() {
     const router = this.router;
     const requireAuth = this.requireAuth;
@@ -22,16 +24,14 @@ class AdminRouter extends BaseRouter {
      * The gateway validates, refuses an admin disabling, deleting or demoting themselves, and
      * (remote) checks again that the caller administers FlashCards.
      */
-    const answer = (res, error, message) => IdentityGateway.respond(res, error, message);
-    const identity = (req) => BaseRouter.identity(req);
 
     /** GET /api/admin/users: list all users */
     router.get('/users', requireAuth, requireAdmin, async (req, res) => {
       try {
-        const { users, count } = await identity(req).listUsers(req);
+        const { users, count } = await BaseRouter.identity(req).listUsers(req);
         return res.status(200).json({ status: 'success', users, count });
       } catch (error) {
-        return answer(res, error, 'Failed to retrieve users');
+        return IdentityGateway.respond(res, error, 'Failed to retrieve users');
       }
     });
 
@@ -39,7 +39,7 @@ class AdminRouter extends BaseRouter {
     router.post('/users', requireAuth, requireAdmin, express.json(), async (req, res) => {
       try {
         const { username, email, password, fullName, isPublic } = req.body;
-        const { user } = await identity(req).createUser(req, {
+        const { user } = await BaseRouter.identity(req).createUser(req, {
           username,
           email,
           password,
@@ -58,17 +58,17 @@ class AdminRouter extends BaseRouter {
           },
         });
       } catch (error) {
-        return answer(res, error, 'Failed to create user');
+        return IdentityGateway.respond(res, error, 'Failed to create user');
       }
     });
 
     /** GET /api/admin/users/:userId: one user's details */
     router.get('/users/:userId', requireAuth, requireAdmin, async (req, res) => {
       try {
-        const user = await identity(req).getUser(req, req.params.userId);
+        const user = await BaseRouter.identity(req).getUser(req, req.params.userId);
         return res.status(200).json({ status: 'success', user });
       } catch (error) {
-        return answer(res, error, 'Failed to retrieve user');
+        return IdentityGateway.respond(res, error, 'Failed to retrieve user');
       }
     });
 
@@ -79,14 +79,18 @@ class AdminRouter extends BaseRouter {
     ]) {
       router.post(`/users/:userId/${action}`, requireAuth, requireAdmin, async (req, res) => {
         try {
-          const user = await identity(req).setUserStatus(req, req.params.userId, enabled);
+          const user = await BaseRouter.identity(req).setUserStatus(
+            req,
+            req.params.userId,
+            enabled
+          );
           return res.status(200).json({
             status: 'success',
             message: `User ${action}d successfully`,
             user,
           });
         } catch (error) {
-          return answer(res, error, `Failed to ${action} user`);
+          return IdentityGateway.respond(res, error, `Failed to ${action} user`);
         }
       });
     }
@@ -94,14 +98,14 @@ class AdminRouter extends BaseRouter {
     /** DELETE /api/admin/users/:userId: delete a user and all their data */
     router.delete('/users/:userId', requireAuth, requireAdmin, async (req, res) => {
       try {
-        await identity(req).deleteUser(req, req.params.userId);
+        await BaseRouter.identity(req).deleteUser(req, req.params.userId);
         // The IAM's notice removes the user's FlashCards data; handle it now, not in 10 minutes.
         await req.app.locals.userEvents
           ?.pull()
           .catch((error) => console.error('User data clean-up deferred:', error.message));
         return res.status(200).json({ status: 'success', message: 'User deleted successfully' });
       } catch (error) {
-        return answer(res, error, 'Failed to delete user');
+        return IdentityGateway.respond(res, error, 'Failed to delete user');
       }
     });
 
@@ -117,14 +121,18 @@ class AdminRouter extends BaseRouter {
           if (typeof isPublic !== 'boolean') {
             return res.status(400).json({ status: 'error', message: 'isPublic must be a boolean' });
           }
-          const result = await identity(req).setUserVisibility(req, req.params.userId, isPublic);
+          const result = await BaseRouter.identity(req).setUserVisibility(
+            req,
+            req.params.userId,
+            isPublic
+          );
           return res.status(200).json({
             status: 'success',
             message: isPublic ? 'User is now public' : 'User is now private',
             isPublic: result.is_public,
           });
         } catch (error) {
-          return answer(res, error, 'Failed to update user visibility');
+          return IdentityGateway.respond(res, error, 'Failed to update user visibility');
         }
       }
     );
@@ -170,7 +178,7 @@ class AdminRouter extends BaseRouter {
     ]) {
       router.post(`/users/:userId/${action}`, requireAuth, requireAdmin, async (req, res) => {
         try {
-          const result = await identity(req).setUserAdmin(req, req.params.userId, admin);
+          const result = await BaseRouter.identity(req).setUserAdmin(req, req.params.userId, admin);
           return res.status(200).json({
             status: 'success',
             message: admin
@@ -178,7 +186,7 @@ class AdminRouter extends BaseRouter {
               : `${result.username} is no longer a system admin`,
           });
         } catch (error) {
-          return answer(res, error, `Failed to ${action} user`);
+          return IdentityGateway.respond(res, error, `Failed to ${action} user`);
         }
       });
     }
@@ -191,21 +199,21 @@ class AdminRouter extends BaseRouter {
      */
     router.get('/maintenance/orphans', requireAuth, requireAdmin, async (req, res) => {
       try {
-        const found = await userDataService.findOrphans(identity(req));
+        const found = await userDataService.findOrphans(BaseRouter.identity(req));
         return res.status(200).json({ status: 'success', ...found });
       } catch (error) {
-        return answer(res, error, 'Orphan check failed');
+        return IdentityGateway.respond(res, error, 'Orphan check failed');
       }
     });
     router.post('/maintenance/orphans', requireAuth, requireAdmin, async (req, res) => {
       try {
-        const result = await userDataService.removeOrphans(identity(req));
+        const result = await userDataService.removeOrphans(BaseRouter.identity(req));
         return res.status(200).json({ status: 'success', ...result });
       } catch (error) {
         if (error.status === 409) {
           return res.status(409).json({ status: 'error', message: error.message });
         }
-        return answer(res, error, 'Orphan removal failed');
+        return IdentityGateway.respond(res, error, 'Orphan removal failed');
       }
     });
 
@@ -422,9 +430,9 @@ class AdminRouter extends BaseRouter {
         // Verify the target user exists (404 from the gateway otherwise)
         let user;
         try {
-          user = await identity(req).getUser(req, userId);
+          user = await BaseRouter.identity(req).getUser(req, userId);
         } catch (error) {
-          return answer(res, error, 'Failed to reset user stats');
+          return IdentityGateway.respond(res, error, 'Failed to reset user stats');
         }
 
         // Reset the user's Leitner progress

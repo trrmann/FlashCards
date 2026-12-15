@@ -7,9 +7,10 @@
 
 import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
 
+/** A user's stored settings. */
 export class UserSettingsService {
   static queries = flashCardsDb.constructor.loadNamedSqlStatements(
-    'pg/user-settings-queries.sql',
+    'user-settings-queries.sql',
     flashCardsDb.constructor.sqlRoot
   );
 
@@ -20,6 +21,7 @@ export class UserSettingsService {
     this.database = database;
   }
 
+  /** The page the user last visited, or null. */
   async getLastPageVisited(userId) {
     const result = await this.database.query(this.constructor.queries.get_last_page_visited, [
       userId,
@@ -27,6 +29,7 @@ export class UserSettingsService {
     return result.rows[0].last_page_visited;
   }
 
+  /** Store the page the user last visited. */
   async updateLastPageVisited(userId, page) {
     const result = await this.database.query(this.constructor.queries.upsert_last_page_visited, [
       userId,

@@ -17,6 +17,7 @@ import { ApiSession } from './iamApiTest.mjs';
 import { userSettingsService } from '../auth/userSettingsService.mjs';
 import { UserDataService } from '../auth/userDataService.mjs';
 
+/** The Profile page's user administration and the Organizations page, shown from the IAM's shared screens, in headless Chrome. */
 export class AdminPageTest extends LocalTestCase {
   static PORT = 5091;
   static IAM_PORT = 5089;
@@ -165,25 +166,17 @@ export class AdminPageTest extends LocalTestCase {
       styled.layout?.includes('org-layout') && styled.button?.includes('btn-primary'),
       JSON.stringify(styled)
     );
-    const submit = (index, values) =>
-      page.evaluate(
-        (i, entries) => {
-          const form = document.querySelectorAll('iam-organizations form')[i];
-          for (const [name, value] of Object.entries(entries)) {
-            form.elements[name].value = value;
-          }
-          form.requestSubmit();
-        },
-        index,
-        values
-      );
-    await submit(0, { name: 'Page Club', slug: 'page-club', ownerUsername: '' });
+    await AdminPageTest.submit(page, 0, {
+      name: 'Page Club',
+      slug: 'page-club',
+      ownerUsername: '',
+    });
     await page.waitForSelector('iam-organizations .iam-org-item');
     await page.click('iam-organizations .iam-org-item');
     await page.waitForFunction(
       () => !document.querySelectorAll('iam-organizations section')[1].hidden
     );
-    await submit(2, { username: 'page_attacker', orgRole: 'member' });
+    await AdminPageTest.submit(page, 2, { username: 'page_attacker', orgRole: 'member' });
     await page.waitForFunction(() =>
       [...document.querySelectorAll('iam-organizations tbody tr')].some((r) =>
         r.textContent.includes('page_attacker')
@@ -191,6 +184,26 @@ export class AdminPageTest extends LocalTestCase {
     );
     this.check('an organization is created and a member added', true);
     await page.close();
+  }
+
+  /**
+   * Fill and submit one form of the organizations element.
+   * @param {object} page
+   * @param {number} index Which form.
+   * @param {object} values Field values by name.
+   */
+  static submit(page, index, values) {
+    return page.evaluate(
+      (i, entries) => {
+        const form = document.querySelectorAll('iam-organizations form')[i];
+        for (const [name, value] of Object.entries(entries)) {
+          form.elements[name].value = value;
+        }
+        form.requestSubmit();
+      },
+      index,
+      values
+    );
   }
 
   async run() {

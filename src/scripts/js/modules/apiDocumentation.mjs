@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ApiDocs } from 'platform-framework/api-docs';
 
+/** Serves the OpenAPI document and its interactive page. */
 export class ApiDocumentation {
   static DOCUMENT_FILE = fileURLToPath(new URL('../../../data/openapi.json', import.meta.url));
   static UI_DIRECTORY = path.dirname(

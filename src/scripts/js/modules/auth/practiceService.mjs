@@ -7,9 +7,10 @@
 
 import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
 
+/** Practice: due cards, answer options, attempts, Leitner box scheduling, difficulty and progress statistics. */
 class PracticeService {
   static queries = flashCardsDb.constructor.loadNamedSqlStatements(
-    'pg/practice-queries.sql',
+    'practice-queries.sql',
     flashCardsDb.constructor.sqlRoot
   );
 
@@ -229,9 +230,17 @@ class PracticeService {
     it: ['Vero', 'Falso'],
   };
 
-  async buildTypedOptions(card) {
-    const shuffleOptions = (options) => options.sort(() => Math.random() - 0.5);
+  /**
+   * The options in a random order (sorted in place).
+   * @param {Array} options
+   * @returns {Array}
+   */
+  static shuffleOptions(options) {
+    return options.sort(() => Math.random() - 0.5);
+  }
 
+  /** The answer options for a true/false, multiple-choice or audio card; null when none can be built. */
+  async buildTypedOptions(card) {
     if (card.question_type === 'true_false') {
       const truthy = String(card.answer).trim().toLowerCase() === 'true';
       const langKey = String(card.lang || 'en')
@@ -259,7 +268,7 @@ class PracticeService {
 
       if (correctCount === authored.length) {
         // Every authored option is correct -> "All of the above" is the answer
-        return shuffleOptions([
+        return PracticeService.shuffleOptions([
           ...authored.map((option) => ({
             text: option.option_text,
             isCorrect: false,
@@ -271,7 +280,7 @@ class PracticeService {
 
       if (correctCount === 0) {
         // Every authored option is wrong -> "None of the above" is the answer
-        return shuffleOptions([
+        return PracticeService.shuffleOptions([
           ...authored.map((option) => ({
             text: option.option_text,
             isCorrect: false,
@@ -281,7 +290,7 @@ class PracticeService {
         ]).concat([{ text: 'None of the above', isCorrect: true, isNoneOfAbove: true }]);
       }
 
-      return shuffleOptions(
+      return PracticeService.shuffleOptions(
         authored.map((option) => ({
           text: option.option_text,
           isCorrect: option.is_correct,
@@ -1024,39 +1033,6 @@ class PracticeService {
    * breakdown. Accuracy derives from the per-card Leitner counters.
    */
   async getStudyDashboard(userId) {
-    const toStats = (row) => {
-      const correct = parseInt(row.times_correct) || 0;
-      const incorrect = parseInt(row.times_incorrect) || 0;
-      return {
-        total: parseInt(row.total) || 0,
-        box1: parseInt(row.box1) || 0,
-        box2: parseInt(row.box2) || 0,
-        box3: parseInt(row.box3) || 0,
-        attempts: correct + incorrect,
-        accuracy:
-          correct + incorrect > 0 ? Math.round((correct / (correct + incorrect)) * 100) : null,
-      };
-    };
-    const addInto = (target, row) => {
-      target.total += parseInt(row.total) || 0;
-      target.box1 += parseInt(row.box1) || 0;
-      target.box2 += parseInt(row.box2) || 0;
-      target.box3 += parseInt(row.box3) || 0;
-      target.correct += parseInt(row.times_correct) || 0;
-      target.incorrect += parseInt(row.times_incorrect) || 0;
-    };
-    const finish = (acc) => ({
-      total: acc.total,
-      box1: acc.box1,
-      box2: acc.box2,
-      box3: acc.box3,
-      attempts: acc.correct + acc.incorrect,
-      accuracy:
-        acc.correct + acc.incorrect > 0
-          ? Math.round((acc.correct / (acc.correct + acc.incorrect)) * 100)
-          : null,
-    });
-
     const classLessonResult = await this.database.query(
       this.constructor.queries.select_dashboard_by_class_lesson,
       [userId]
@@ -1070,7 +1046,7 @@ class PracticeService {
     const classMap = new Map();
 
     for (const row of classLessonResult.rows) {
-      addInto(overallAcc, row);
+      PracticeService.addInto(overallAcc, row);
       if (!classMap.has(row.class)) {
         classMap.set(row.class, {
           class: row.class,
@@ -1079,18 +1055,73 @@ class PracticeService {
         });
       }
       const entry = classMap.get(row.class);
-      addInto(entry.acc, row);
-      entry.lessons.push({ lesson: row.lesson, ...toStats(row) });
+      PracticeService.addInto(entry.acc, row);
+      entry.lessons.push({ lesson: row.lesson, ...PracticeService.toStats(row) });
     }
 
     return {
-      overall: finish(overallAcc),
+      overall: PracticeService.finish(overallAcc),
       classes: [...classMap.values()].map((entry) => ({
         class: entry.class,
-        ...finish(entry.acc),
+        ...PracticeService.finish(entry.acc),
         lessons: entry.lessons,
       })),
-      categories: categoryResult.rows.map((row) => ({ category: row.category, ...toStats(row) })),
+      categories: categoryResult.rows.map((row) => ({
+        category: row.category,
+        ...PracticeService.toStats(row),
+      })),
+    };
+  }
+
+  /**
+   * The box counts and accuracy of one dashboard row.
+   * @param {object} row
+   * @returns {object}
+   */
+  static toStats(row) {
+    const correct = parseInt(row.times_correct) || 0;
+    const incorrect = parseInt(row.times_incorrect) || 0;
+    return {
+      total: parseInt(row.total) || 0,
+      box1: parseInt(row.box1) || 0,
+      box2: parseInt(row.box2) || 0,
+      box3: parseInt(row.box3) || 0,
+      attempts: correct + incorrect,
+      accuracy:
+        correct + incorrect > 0 ? Math.round((correct / (correct + incorrect)) * 100) : null,
+    };
+  }
+
+  /**
+   * Add a dashboard row's counts into a running total.
+   * @param {object} target
+   * @param {object} row
+   */
+  static addInto(target, row) {
+    target.total += parseInt(row.total) || 0;
+    target.box1 += parseInt(row.box1) || 0;
+    target.box2 += parseInt(row.box2) || 0;
+    target.box3 += parseInt(row.box3) || 0;
+    target.correct += parseInt(row.times_correct) || 0;
+    target.incorrect += parseInt(row.times_incorrect) || 0;
+  }
+
+  /**
+   * A running total as box counts and accuracy.
+   * @param {object} acc
+   * @returns {object}
+   */
+  static finish(acc) {
+    return {
+      total: acc.total,
+      box1: acc.box1,
+      box2: acc.box2,
+      box3: acc.box3,
+      attempts: acc.correct + acc.incorrect,
+      accuracy:
+        acc.correct + acc.incorrect > 0
+          ? Math.round((acc.correct / (acc.correct + acc.incorrect)) * 100)
+          : null,
     };
   }
 

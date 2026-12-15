@@ -2,7 +2,7 @@
  * Identity gateway: the one way FlashCards reaches identity (sign-in, accounts, the
  * directory, user administration, organizations). The implementation is RemoteIdentityGateway: the IAM
  * service over HTTP (IamClient) at IAM_URL, with IAM_CLIENT_SECRET (IAM_CLIENT_ID default 'flashcards'); see
- * createIdentityGateway. The in-process LocalIdentityGateway was removed (iam-service MIGRATION.md L3).
+ * IdentityGatewayFactory. The in-process LocalIdentityGateway was removed (iam-service MIGRATION.md L3).
  *
  * Failures are an error with `status` and `body` ({ status: 'error', message, errors? }) that a route can
  * send as is (IdentityGateway.respond). Methods that act as the signed-in user take `req`.
@@ -12,14 +12,34 @@ import express from 'express';
 import { DomainError } from 'iam-service/domain';
 import { IamClientError, QueueTimeoutError, WebIdentity } from 'iam-service/client';
 
+/** A failure to sign in or administer identity, carrying the HTTP status a route answers with. */
 export class IdentityError extends Error {
+  #status;
+  #errors;
+
+  /**
+   * @param {number} status HTTP status.
+   * @param {string} message
+   * @param {object} [errors] Field errors.
+   */
   constructor(status, message, errors = undefined) {
     super(message);
-    this.status = status;
-    this.errors = errors;
+    this.#status = status;
+    this.#errors = errors;
+  }
+
+  /** @returns {number} The HTTP status. */
+  get status() {
+    return this.#status;
+  }
+
+  /** @returns {object|undefined} Field errors. */
+  get errors() {
+    return this.#errors;
   }
 }
 
+/** The one way FlashCards reaches identity: sign-in, accounts, directory, administration and backup. */
 export class IdentityGateway {
   static APP_KEY = 'flashcards';
 
@@ -43,6 +63,7 @@ export class IdentityGateway {
     return null;
   }
 
+  /** The HTTP answer `{ status, body }` for an error. */
   static answer(status, message, errors) {
     return { status, body: { status: 'error', message, ...(errors ? { errors } : {}) } };
   }
@@ -67,6 +88,7 @@ export class IdentityGateway {
     return req.session.userId;
   }
 
+  /** The application key this gateway signs in as. */
   get appKey() {
     return IdentityGateway.APP_KEY;
   }
@@ -76,8 +98,10 @@ export class IdentityGateway {
     throw new Error(`${this.constructor.name} must define mode`);
   }
 
+  /** Start the gateway (nothing to start in the base class). */
   async start() {}
 
+  /** Stop the gateway (nothing to stop in the base class). */
   async stop() {}
 
   // ----- App tokens: service accounts (backups; iam-service MIGRATION.md L12) -----
@@ -108,6 +132,7 @@ export class IdentityGateway {
     return this.isPlatformAdmin(req);
   }
 
+  /** Throw a 403 IdentityError unless the request may back up identity in `direction`. */
   async requireIdentityBackup(req, direction) {
     if (!(await this.mayBackUpIdentity(req, direction))) {
       throw new IdentityError(

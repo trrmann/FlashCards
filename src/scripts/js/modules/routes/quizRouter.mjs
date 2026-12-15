@@ -2,9 +2,24 @@ import { BaseRouter } from './baseRouter.mjs';
 import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
 import { practiceService } from '../auth/practiceService.mjs';
 
+/** The /api/quiz routes. */
 class QuizRouter extends BaseRouter {
+  /**
+   * A shuffled copy of the array (Fisher-Yates).
+   * @param {Array} arr
+   * @returns {Array}
+   */
+  static shuffle(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
   static queries = flashCardsDb.constructor.loadNamedSqlStatements(
-    'pg/quiz-queries.sql',
+    'quiz-queries.sql',
     flashCardsDb.constructor.sqlRoot
   );
 
@@ -38,20 +53,10 @@ class QuizRouter extends BaseRouter {
     const perDifficulty = Math.floor(targetCount / 3);
     const remainder = targetCount % 3;
 
-    // Shuffle function
-    const shuffle = (arr) => {
-      const shuffled = [...arr];
-      for (let i = shuffled.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-      }
-      return shuffled;
-    };
-
     // Take from each difficulty level
-    const easyShuffled = shuffle(byDifficulty.easy);
-    const mediumShuffled = shuffle(byDifficulty.medium);
-    const hardShuffled = shuffle(byDifficulty.hard);
+    const easyShuffled = QuizRouter.shuffle(byDifficulty.easy);
+    const mediumShuffled = QuizRouter.shuffle(byDifficulty.medium);
+    const hardShuffled = QuizRouter.shuffle(byDifficulty.hard);
 
     // Add proportional amounts
     selected.push(...easyShuffled.slice(0, perDifficulty));
@@ -59,7 +64,7 @@ class QuizRouter extends BaseRouter {
     selected.push(...hardShuffled.slice(0, perDifficulty + remainder));
 
     // Final shuffle to randomize order
-    return shuffle(selected);
+    return QuizRouter.shuffle(selected);
   }
 
   /**
@@ -69,22 +74,13 @@ class QuizRouter extends BaseRouter {
    * other quiz answers when the practice pool is insufficient.
    */
   async buildQuestionOptions(userId, selectedQuestions) {
-    const shuffle = (arr) => {
-      const copy = [...arr];
-      for (let i = copy.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [copy[i], copy[j]] = [copy[j], copy[i]];
-      }
-      return copy;
-    };
-
     const questions = [];
     for (const q of selectedQuestions) {
       let options = await practiceService.generateMultipleChoiceOptions(userId, q, 4);
 
       if (!Array.isArray(options)) {
         // Insufficient same-class/category distractors: use other quiz answers
-        const distractors = shuffle([
+        const distractors = QuizRouter.shuffle([
           ...new Set(
             selectedQuestions
               .filter((other) => other.flashcard_id !== q.flashcard_id)
@@ -92,7 +88,7 @@ class QuizRouter extends BaseRouter {
               .filter((answer) => answer && answer !== q.answer)
           ),
         ]).slice(0, 3);
-        options = shuffle([
+        options = QuizRouter.shuffle([
           { text: q.answer, isCorrect: true },
           ...distractors.map((text) => ({ text, isCorrect: false })),
         ]);
@@ -114,6 +110,7 @@ class QuizRouter extends BaseRouter {
     return questions;
   }
 
+  /** Register this router's routes. */
   registerRoutes() {
     const router = this.router;
 

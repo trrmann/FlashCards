@@ -74,7 +74,7 @@ Phase 4 introduces flashcard entry management with privacy controls and lesson t
 
 ## Database bootstrap
 
-The schema is initialized through the application database object, which reads the PostgreSQL schema from `src/scripts/sql/pg/flashcards-postgres-schema.sql` and executes it via `FlashCardsDatabase.initializeSchema()`. The legacy one-off lesson-sharing migration script has been removed; the startup path now uses the canonical SQL-file bootstrap instead.
+The schema is initialized through the application database object, which reads the PostgreSQL schema from `src/scripts/sql/flashcards-postgres-schema.sql` and executes it via `FlashCardsDatabase.initializeSchema()`. The legacy one-off lesson-sharing migration script has been removed; the startup path now uses the canonical SQL-file bootstrap instead.
 
 ## Next Steps
 

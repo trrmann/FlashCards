@@ -11,6 +11,7 @@
 
 import { userDataService } from './userDataService.mjs';
 
+/** Polls the identity service for user events and removes the data of deleted users. */
 export class UserEventConsumer {
   static INTERVAL_MS = 10 * 60 * 1000;
   static HANDLED = new Set(['user.deleted']);
@@ -39,6 +40,7 @@ export class UserEventConsumer {
     return this.running;
   }
 
+  /** Pull events until none are left; a `user.deleted` event removes that user's rows. @returns {Promise<number>} events handled */
   async drain() {
     let handled = 0;
     for (;;) {
@@ -61,15 +63,19 @@ export class UserEventConsumer {
 
   /** Pull now and every INTERVAL_MS; failures are logged and retried next time. */
   start() {
-    const run = () =>
-      this.pull().catch((error) =>
-        this.logger.warn(`IAM notices not handled yet: ${error.message}`)
-      );
-    run();
-    this.timer = setInterval(run, this.constructor.INTERVAL_MS);
+    this.#run();
+    this.timer = setInterval(() => this.#run(), this.constructor.INTERVAL_MS);
     this.timer.unref?.();
   }
 
+  /** Pull once, logging a failure to be retried next time. */
+  #run() {
+    return this.pull().catch((error) =>
+      this.logger.warn(`IAM notices not handled yet: ${error.message}`)
+    );
+  }
+
+  /** Stop polling. */
   async stop() {
     if (this.timer) {
       clearInterval(this.timer);
