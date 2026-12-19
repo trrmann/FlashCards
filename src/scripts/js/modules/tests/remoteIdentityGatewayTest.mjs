@@ -6,7 +6,7 @@
  * change; an unreachable service answered with 503; errors keep the service's status.
  */
 
-import { IamClientError, QueueTimeoutError } from 'iam-service/client';
+import { IamClientError, QueueTimeoutError } from 'platform-iam/client';
 import { RemoteIdentityGateway } from '../identity/remoteIdentityGateway.mjs';
 import { IdentityGateway, IdentityError } from '../identity/identityGateway.mjs';
 

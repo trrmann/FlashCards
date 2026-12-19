@@ -9,8 +9,8 @@
  */
 
 import express from 'express';
-import { DomainError } from 'iam-service/domain';
-import { IamClientError, QueueTimeoutError, WebIdentity } from 'iam-service/client';
+import { DomainError } from 'platform-iam/domain';
+import { IamClientError, QueueTimeoutError, WebIdentity } from 'platform-iam/client';
 
 /** A failure to sign in or administer identity, carrying the HTTP status a route answers with. */
 export class IdentityError extends Error {

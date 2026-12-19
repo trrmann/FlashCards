@@ -7,7 +7,7 @@
  */
 
 import crypto from 'node:crypto';
-import { MfaKey, Totp } from 'iam-service/mfa';
+import { MfaKey, Totp } from 'platform-iam/mfa';
 import { Server } from '../server.mjs';
 import { LocalTestCase } from './localTestCase.mjs';
 import { ApiSession } from './iamApiTest.mjs';

@@ -12,7 +12,7 @@
  */
 
 import express from 'express';
-import { IamClient, IamClientError, WebIdentity } from 'iam-service/client';
+import { IamClient, IamClientError, WebIdentity } from 'platform-iam/client';
 import { DelayTolerantIdentity } from 'platform-framework/identity';
 import { IdentityGateway, IdentityError } from './identityGateway.mjs';
 

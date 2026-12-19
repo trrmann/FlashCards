@@ -19,7 +19,7 @@
  */
 
 import { TableBackup } from 'platform-master-data';
-import { IamTables } from 'iam-service/db';
+import { IamTables } from 'platform-iam/db';
 import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
 import { mediaArchiveService } from './mediaArchiveService.mjs';
 import { IdentityError, IdentityGateway } from '../identity/identityGateway.mjs';

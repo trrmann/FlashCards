@@ -8,9 +8,9 @@
 
 import crypto from 'node:crypto';
 import { LocalDatabaseTest } from 'platform-master-data';
-import { identityManagementDb, IamTables } from 'iam-service/db';
-import { IamServer, ApplicationCredentials } from 'iam-service/server';
-import { IamClient } from 'iam-service/client';
+import { identityManagementDb, IamTables } from 'platform-iam/db';
+import { IamServer, ApplicationCredentials } from 'platform-iam/server';
+import { IamClient } from 'platform-iam/client';
 import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
 import { RemoteIdentityGateway } from '../identity/remoteIdentityGateway.mjs';
 
