@@ -57,7 +57,7 @@
     "ejs": "^7.0.2",
     "express": "^5.3.0",
     "express-session": "^1.19.0",
-    "iam-service": "git+https://github.com/trrmann/iam-service.git#v0.52.0",
+    "iam-service": "git+https://github.com/trrmann/iam-service.git#v0.53.0",
     "node-fetch": "^3.3.2",
     "pg": "^8.23.1",
     "platform-master-data": "github:trrmann/platform-master-data#v0.27.0",
