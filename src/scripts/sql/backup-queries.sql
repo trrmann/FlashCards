@@ -1,4 +1,4 @@
--- Backup log. The table export and import themselves use platform-db's TableBackup.
+-- Backup log. The table export and import themselves use platform-master-data's TableBackup.
 
 -- Query: insert_import_export_log
 INSERT INTO import_export_logs (user_id, service_account, action, cards_processed, status, error_message)

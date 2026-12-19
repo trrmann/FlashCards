@@ -14,7 +14,7 @@
  */
 
 import crypto from 'node:crypto';
-import { TableBackup } from 'platform-db';
+import { TableBackup } from 'platform-master-data';
 import { LocalTestCase } from './localTestCase.mjs';
 import { IamTables } from 'iam-service/db';
 import { Totp } from 'iam-service/mfa';

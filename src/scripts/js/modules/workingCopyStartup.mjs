@@ -1,10 +1,10 @@
 /**
  * The working copy of FlashCards' data (task-476): with WORKING_COPY=on the application runs its own small PostgreSQL and
- * keeps it in step with master data (platform-db WorkingCopy, documents/APP_DATA_MOVE_DESIGN.md of platform-framework).
+ * keeps it in step with master data (platform-master-data WorkingCopy, documents/APP_DATA_MOVE_DESIGN.md of platform-framework).
  * The database has to be started before anything creates a PostgresDatabase, so this runs before the server is imported.
  */
 
-import { WorkingCopy } from 'platform-db';
+import { WorkingCopy } from 'platform-master-data';
 
 /** Starts the working copy's database when WORKING_COPY asks for it. */
 export class WorkingCopyStartup {

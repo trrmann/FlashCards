@@ -4,7 +4,7 @@
  * PostgreSQL-backed sessions, view engine, page routes, and API routers,
  * and manages startup (database connection + idempotent schema bootstrap).
  *
- * Start-up: the server listens at once, then waits for the database (platform-db
+ * Start-up: the server listens at once, then waits for the database (platform-master-data
  * waitForConnection, with backoff) and bootstraps the schemas, retrying instead of giving up.
  * Until then every request gets 503 with Retry-After, and /api/health reports "starting",
  * so Render keeps serving the previous deploy until this one is healthy.
@@ -12,7 +12,7 @@
  * Database targets: development and preview must use a local database, or a remote one
  * opened read-only (DB_PG_READ_ONLY=true). Starting them against a writable remote database
  * is refused, because dev and preview share the code's schema migrations with production
- * (2026-11-04: a dev run migrated production; platform-db DatabaseTargetGuard).
+ * (2026-11-04: a dev run migrated production; platform-master-data DatabaseTargetGuard).
  * DB_PG_ALLOW_REMOTE_WRITES=true overrides this
  * for a deliberate owner action. A read-only server never bootstraps the schema; it only
  * checks that the schema is there.
@@ -32,7 +32,7 @@ import pgSession from 'connect-pg-simple';
 import { appSiteData } from './appSiteData.mjs';
 import { ApiDocumentation } from './apiDocumentation.mjs';
 import { flashCardsDb } from './db/flashCardsDatabase.mjs';
-import { PostgresDatabase, DatabaseTargetGuard } from 'platform-db';
+import { PostgresDatabase, DatabaseTargetGuard } from 'platform-master-data';
 import { WaitingNoticeFiles } from 'platform-framework/waiting';
 import { MaintenanceNotice } from 'platform-framework/maintenance';
 import { IdentityGatewayFactory } from './identity/index.mjs';
@@ -128,7 +128,7 @@ export class Server {
     DatabaseTargetGuard.assert(this.env, database.config);
     this.connectOptions = connectOptions;
     this.startupRetryMs = startupRetryMs;
-    /** The data's working copy (platform-db WorkingCopy, task-476), or null: the database is the data. */
+    /** The data's working copy (platform-master-data WorkingCopy, task-476), or null: the database is the data. */
     this.workingCopy = workingCopy;
     /** The planned-maintenance notice shown on every page (change control for production), or null. */
     this.maintenanceNotice = maintenanceNotice;
@@ -473,7 +473,7 @@ export class Server {
   async initializeDatabase() {
     await this.database.waitForConnection(this.connectOptions);
 
-    // Ensure the connected role has USAGE on public schema (needed for platform-db introspection):
+    // Ensure the connected role has USAGE on public schema (needed for platform-master-data introspection):
     // the provisioner creates the app login with minimal permissions, and to_regclass() needs it.
     try {
       await this.database.query('GRANT USAGE ON SCHEMA public TO current_user');

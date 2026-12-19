@@ -12,7 +12,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { PostgresDatabase } from 'platform-db';
+import { PostgresDatabase } from 'platform-master-data';
 import { IamServer, ApplicationCredentials } from 'iam-service/server';
 import { DatabaseProvisioner } from 'iam-service/provision';
 import { LocalTestCase } from './localTestCase.mjs';

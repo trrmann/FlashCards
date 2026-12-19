@@ -1,13 +1,13 @@
 /**
  * Base class for FlashCards tests on the local scratch database (local-db.sh,
- * database flashcards_local). platform-db's LocalDatabaseTest provides the
+ * database flashcards_local). platform-master-data's LocalDatabaseTest provides the
  * local-only guard, checks, summary, and pool cleanup; this class adds the
  * reset of both domains (iam from iam-service, then flashcards) and the IAM service the
  * tests reach identity through, over HTTP (iam-service MIGRATION.md L3: no in-process IAM).
  */
 
 import crypto from 'node:crypto';
-import { LocalDatabaseTest } from 'platform-db';
+import { LocalDatabaseTest } from 'platform-master-data';
 import { identityManagementDb, IamTables } from 'iam-service/db';
 import { IamServer, ApplicationCredentials } from 'iam-service/server';
 import { IamClient } from 'iam-service/client';

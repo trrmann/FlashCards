@@ -10,7 +10,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { TcpRelay, PostgresDatabase } from 'platform-db';
+import { TcpRelay, PostgresDatabase } from 'platform-master-data';
 import { MaintenanceNotice } from 'platform-framework/maintenance';
 import { LocalTestCase } from './localTestCase.mjs';
 import { FlashCardsDatabase } from '../db/flashCardsDatabase.mjs';
@@ -136,7 +136,9 @@ export class StartupTest extends LocalTestCase {
   }
 
   checkDatabaseTargetGuard() {
-    console.log('\nDatabase target guard (platform-db DatabaseTargetGuard; cases tested there)');
+    console.log(
+      '\nDatabase target guard (platform-master-data DatabaseTargetGuard; cases tested there)'
+    );
     let refused = null;
     try {
       new Server({
@@ -157,7 +159,7 @@ export class StartupTest extends LocalTestCase {
     );
   }
 
-  /** Working copy (task-476): loaded after the schema, guarded, stopped with the server; the copy itself is platform-db's. */
+  /** Working copy (task-476): loaded after the schema, guarded, stopped with the server; the copy itself is platform-master-data's. */
   async checkWorkingCopy() {
     console.log('\nWorking copy');
     const port = await TcpRelay.freePort();
@@ -288,7 +290,7 @@ export class StartupTest extends LocalTestCase {
   }
 
   /**
-   * FlashCards' scheduling classes (platform-db QueryScheduler) reach its real queries.
+   * FlashCards' scheduling classes (platform-master-data QueryScheduler) reach its real queries.
    */
   checkSchedulingClasses() {
     console.log('\nScheduling classes');

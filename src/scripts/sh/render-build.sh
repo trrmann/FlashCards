@@ -3,7 +3,7 @@
 ################################################################################
 # Render build command for FlashCards:  bash src/scripts/sh/render-build.sh
 #
-# FlashCards installs the shared packages from GitHub (platform-db and
+# FlashCards installs the shared packages from GitHub (platform-master-data and
 # request-queue are public; iam-service is private). npm records GitHub
 # dependencies as git+ssh, and Render's build has no SSH key, so this script:
 #   1. rewrites GitHub SSH URLs to HTTPS (for this build only, via the environment);

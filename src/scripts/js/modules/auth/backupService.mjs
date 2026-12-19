@@ -7,7 +7,7 @@
  * - The identity part (every user and password hash) comes from the IAM, through the identity
  *   gateway, and only for a platform admin (owner decision); anyone else's backup has
  *   identity: null.
- * - FlashCards' part is the `flashcards` schema (platform-db TableBackup); media data lives in
+ * - FlashCards' part is the `flashcards` schema (platform-master-data TableBackup); media data lives in
  *   the ZIP, matched by media id.
  *
  * Restore runs in two steps, each one transaction: the identity part through the gateway (users
@@ -18,7 +18,7 @@
  * two parts first.
  */
 
-import { TableBackup } from 'platform-db';
+import { TableBackup } from 'platform-master-data';
 import { IamTables } from 'iam-service/db';
 import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
 import { mediaArchiveService } from './mediaArchiveService.mjs';
@@ -26,7 +26,7 @@ import { IdentityError, IdentityGateway } from '../identity/identityGateway.mjs'
 
 /** Builds and restores a user's backup file. */
 class BackupService {
-  /** Scheduling class for backup work: it yields to users' requests (platform-db QueryScheduler). */
+  /** Scheduling class for backup work: it yields to users' requests (platform-master-data QueryScheduler). */
   static WORK = { priority: 'background' };
 
   static queries = flashCardsDb.constructor.loadNamedSqlStatements(
