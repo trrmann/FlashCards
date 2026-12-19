@@ -6,13 +6,61 @@
  */
 
 import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
+import { FlashCardsStatements } from '../db/flashCardsStatements.mjs';
 
 /** Practice: due cards, answer options, attempts, Leitner box scheduling, difficulty and progress statistics. */
 class PracticeService {
-  static queries = flashCardsDb.constructor.loadNamedSqlStatements(
-    'practice-queries.sql',
-    flashCardsDb.constructor.sqlRoot
-  );
+  static QUERY_FILES = {
+    count_session_attempts: ['session_card_attempts', 'countSessionAttempts'],
+    insert_session_attempt: ['session_card_attempts', 'insertSessionAttempt'],
+    select_leitner_progress: ['flashcard_leitner_progress', 'selectLeitnerProgress'],
+    insert_leitner_progress_for_all_cards: [
+      'flashcard_leitner_progress',
+      'insertLeitnerProgressForAllCards',
+    ],
+    select_due_cards_template: ['flashcards', 'selectDueCardsTemplate'],
+    select_catch_up_card: ['flashcards', 'selectCatchUpCard'],
+    select_leitner_counters: ['flashcard_leitner_progress', 'selectLeitnerCounters'],
+    select_wrong_answers: ['flashcards', 'selectWrongAnswers'],
+    select_card_classification: ['flashcards', 'selectCardClassification'],
+    insert_practice_history_from_progress: [
+      'practice_history',
+      'insertPracticeHistoryFromProgress',
+    ],
+    insert_practice_history: ['practice_history', 'insertPracticeHistory'],
+    update_leitner_after_attempt: ['flashcard_leitner_progress', 'updateLeitnerAfterAttempt'],
+    select_current_box: ['flashcard_leitner_progress', 'selectCurrentBox'],
+    select_session_stats: ['session_card_attempts', 'selectSessionStats'],
+    update_leitner_session_complete: ['flashcard_leitner_progress', 'updateLeitnerSessionComplete'],
+    update_leitner_mid_session: ['flashcard_leitner_progress', 'updateLeitnerMidSession'],
+    select_box_counts_template: ['flashcard_leitner_progress', 'selectBoxCountsTemplate'],
+    select_attempt_totals_template: ['practice_history', 'selectAttemptTotalsTemplate'],
+    select_recent_practice_results: ['practice_history', 'selectRecentPracticeResults'],
+    select_todays_summary_template: ['practice_history', 'selectTodaysSummaryTemplate'],
+    reset_user_leitner_progress: ['flashcard_leitner_progress', 'resetUserLeitnerProgress'],
+    select_card_privacy: ['flashcards', 'selectCardPrivacy'],
+    select_card_difficulty_score: ['flashcards', 'selectCardDifficultyScore'],
+    select_owner_practice_stats: ['practice_history', 'selectOwnerPracticeStats'],
+    select_all_practice_stats: ['practice_history', 'selectAllPracticeStats'],
+    update_card_difficulty: ['flashcards', 'updateCardDifficulty'],
+    insert_difficulty_history: ['difficulty_history', 'insertDifficultyHistory'],
+    select_cards_for_difficulty_update_template: [
+      'flashcards',
+      'selectCardsForDifficultyUpdateTemplate',
+    ],
+    select_difficulty_stats: ['flashcards', 'selectDifficultyStats'],
+    increment_none_of_above_count: ['flashcard_leitner_progress', 'incrementNoneOfAboveCount'],
+    select_card_answer_with_box: ['flashcards', 'selectCardAnswerWithBox'],
+    select_dashboard_by_class_lesson: [
+      'flashcard_leitner_progress',
+      'selectDashboardByClassLesson',
+    ],
+    select_dashboard_by_category: ['flashcard_leitner_progress', 'selectDashboardByCategory'],
+    select_flashcard_options: ['flashcard_options', 'practiceSelectFlashcardOptions'],
+    select_wrong_answer_blocks: ['flashcards', 'selectWrongAnswerBlocks'],
+  };
+
+  static queries = FlashCardsStatements.read(PracticeService.QUERY_FILES);
 
   constructor(database = flashCardsDb) {
     this.database = database;

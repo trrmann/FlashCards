@@ -21,6 +21,7 @@
 import { TableBackup } from 'platform-master-data';
 import { IamTables } from 'platform-iam/db';
 import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
+import { FlashCardsStatements } from '../db/flashCardsStatements.mjs';
 import { mediaArchiveService } from './mediaArchiveService.mjs';
 import { IdentityError, IdentityGateway } from '../identity/identityGateway.mjs';
 
@@ -29,10 +30,16 @@ class BackupService {
   /** Scheduling class for backup work: it yields to users' requests (platform-master-data QueryScheduler). */
   static WORK = { priority: 'background' };
 
-  static queries = flashCardsDb.constructor.loadNamedSqlStatements(
-    'backup-queries.sql',
-    flashCardsDb.constructor.sqlRoot
-  );
+  static QUERY_FILES = {
+    insert_import_export_log: ['import_export_logs', 'insertImportExportLog'],
+    select_import_export_history: ['import_export_logs', 'selectImportExportHistory'],
+    select_import_export_history_for_user: [
+      'import_export_logs',
+      'selectImportExportHistoryForUser',
+    ],
+  };
+
+  static queries = FlashCardsStatements.read(BackupService.QUERY_FILES);
 
   static FORMAT_VERSION = '4.0';
 

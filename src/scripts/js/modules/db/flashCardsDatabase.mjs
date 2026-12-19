@@ -19,8 +19,8 @@ export class FlashCardsDatabase extends PostgresDatabase {
    */
   static QUERY_RULES = {
     queries: {
-      insert_import_export_log: 'background',
-      'select_import_export_history*': 'background',
+      'import_export_logs/insertImportExportLog': 'background',
+      'import_export_logs/selectImportExportHistory*': 'background',
     },
   };
 

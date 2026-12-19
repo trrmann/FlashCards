@@ -6,13 +6,18 @@
  */
 
 import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
+import { FlashCardsStatements } from '../db/flashCardsStatements.mjs';
 
 /** A user's stored settings. */
 export class UserSettingsService {
-  static queries = flashCardsDb.constructor.loadNamedSqlStatements(
-    'user-settings-queries.sql',
-    flashCardsDb.constructor.sqlRoot
-  );
+  static QUERY_FILES = {
+    get_last_page_visited: ['user_settings', 'getLastPageVisited'],
+    upsert_last_page_visited: ['user_settings', 'upsertLastPageVisited'],
+    get_storage_limit: ['user_settings', 'getStorageLimit'],
+    upsert_storage_limit: ['user_settings', 'upsertStorageLimit'],
+  };
+
+  static queries = FlashCardsStatements.read(UserSettingsService.QUERY_FILES);
 
   /** PostgreSQL foreign-key violation: the user doesn't exist. */
   static FOREIGN_KEY_VIOLATION = '23503';

@@ -1,5 +1,6 @@
 import { BaseRouter } from './baseRouter.mjs';
 import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
+import { FlashCardsStatements } from '../db/flashCardsStatements.mjs';
 import { practiceService } from '../auth/practiceService.mjs';
 
 /** The /api/quiz routes. */
@@ -18,10 +19,21 @@ class QuizRouter extends BaseRouter {
     return copy;
   }
 
-  static queries = flashCardsDb.constructor.loadNamedSqlStatements(
-    'quiz-queries.sql',
-    flashCardsDb.constructor.sqlRoot
-  );
+  static QUERY_FILES = {
+    select_quiz_cards_template: ['flashcards', 'selectQuizCardsTemplate'],
+    insert_quiz: ['quizzes', 'insertQuiz'],
+    insert_quiz_question: ['quiz_questions', 'insertQuizQuestion'],
+    select_quiz_owned: ['quizzes', 'selectQuizOwned'],
+    insert_quiz_result: ['quiz_results', 'insertQuizResult'],
+    select_quizzes_with_results: ['quizzes', 'selectQuizzesWithResults'],
+    select_quiz_results: ['quiz_results', 'selectQuizResults'],
+    select_distinct_classes: ['flashcards', 'quizSelectDistinctClasses'],
+    select_distinct_lessons: ['flashcards', 'quizSelectDistinctLessons'],
+    select_distinct_lessons_for_class: ['flashcards', 'quizSelectDistinctLessonsForClass'],
+    select_distinct_categories: ['flashcards', 'quizSelectDistinctCategories'],
+  };
+
+  static queries = FlashCardsStatements.read(QuizRouter.QUERY_FILES);
 
   /**
    * Helper function to select random questions with difficulty distribution

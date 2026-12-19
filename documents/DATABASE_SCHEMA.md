@@ -263,12 +263,11 @@ garbage-collected by the service.
 
 ## Query files
 
-The card, share, option and media statements (formerly `entries-queries.sql`) are one file each in their
-table's folder under `src/scripts/sql/` (for example `flashcards/selectUserFlashcards.sql`) and are read through the
-table models (`TableModel.sql`). The rest still live in named-query files
-(`-- Query: <name>` sections, one statement each, loaded by `PostgresDatabase.loadNamedSqlStatements`) until slices C and D of task-255:
-`practice-queries.sql`, `quiz-queries.sql`, `backup-queries.sql`,
-`system-queries.sql`, `user-settings-queries.sql`, `test-queries.sql`. The IAM queries live in iam-service and the introspection and transaction queries in platform-master-data.
+Every table statement (cards, shares, options, media, practice, Leitner, difficulty, quizzes, backup logs, user data,
+settings) is one file in its table's folder under `src/scripts/sql/` (for example `flashcards/selectUserFlashcards.sql`),
+read through the table models by `FlashCardsStatements.read` (`TableModel.sql`); each service lists its statements in
+`QUERY_FILES`. Two combined files remain: `system-queries.sql` (a row count over any table, with a `{{table}}` placeholder) and
+`test-queries.sql` (fixtures used only by the tests). The IAM queries live in iam-service and the introspection and transaction queries in platform-master-data.
 Templates use `{{placeholders}}` for dynamic filter clauses; values are always bound parameters.
 
 ## Backup and recovery

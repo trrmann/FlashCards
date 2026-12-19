@@ -295,8 +295,9 @@ export class StartupTest extends LocalTestCase {
   checkSchedulingClasses() {
     console.log('\nScheduling classes');
     this.check(
-      'insert_import_export_log is background',
-      this.database.classify(StartupTest.sqlFor('insert_import_export_log')) === 'background'
+      'insertImportExportLog is background',
+      this.database.classify(StartupTest.sqlFor('import_export_logs/insertImportExportLog')) ===
+        'background'
     );
     this.check(
       'select_user_flashcards is interactive',

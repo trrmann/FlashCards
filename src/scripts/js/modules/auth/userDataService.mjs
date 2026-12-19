@@ -11,13 +11,28 @@
  */
 
 import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
+import { FlashCardsStatements } from '../db/flashCardsStatements.mjs';
 
 /** Removes a user's FlashCards data, and finds and removes data whose user no longer exists in IAM (orphans). */
 export class UserDataService {
-  static queries = flashCardsDb.constructor.loadNamedSqlStatements(
-    'user-data-queries.sql',
-    flashCardsDb.constructor.sqlRoot
-  );
+  static QUERY_FILES = {
+    delete_user_shares: ['flashcard_shares', 'deleteUserShares'],
+    delete_user_public_card_removals: ['public_card_removals', 'deleteUserPublicCardRemovals'],
+    delete_user_leitner_progress: ['flashcard_leitner_progress', 'deleteUserLeitnerProgress'],
+    delete_user_practice_history: ['practice_history', 'deleteUserPracticeHistory'],
+    delete_user_session_card_attempts: ['session_card_attempts', 'deleteUserSessionCardAttempts'],
+    delete_user_leitner_boxes: ['leitner_boxes', 'deleteUserLeitnerBoxes'],
+    delete_user_quiz_results: ['quiz_results', 'deleteUserQuizResults'],
+    delete_user_quizzes: ['quizzes', 'deleteUserQuizzes'],
+    delete_user_flashcards: ['flashcards', 'deleteUserFlashcards'],
+    delete_user_lessons: ['lessons', 'deleteUserLessons'],
+    delete_user_media: ['media', 'deleteUserMedia'],
+    delete_user_import_export_logs: ['import_export_logs', 'deleteUserImportExportLogs'],
+    delete_user_settings: ['user_settings', 'deleteUserSettings'],
+    user_ids_with_data: ['lessons', 'userIdsWithData'],
+  };
+
+  static queries = FlashCardsStatements.read(UserDataService.QUERY_FILES);
 
   /** Deletion order (named queries). */
   static DELETE_STEPS = [

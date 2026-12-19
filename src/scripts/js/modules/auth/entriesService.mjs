@@ -4,12 +4,7 @@
  */
 
 import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
-import { FlashCardsTables } from '../db/flashCardsTables.mjs';
-import { FlashcardsModel } from '../models/flashcardsModel.mjs';
-import { FlashcardSharesModel } from '../models/flashcardSharesModel.mjs';
-import { PublicCardRemovalsModel } from '../models/publicCardRemovalsModel.mjs';
-import { FlashcardOptionsModel } from '../models/flashcardOptionsModel.mjs';
-import { MediaModel } from '../models/mediaModel.mjs';
+import { FlashCardsStatements } from '../db/flashCardsStatements.mjs';
 
 /** Flashcards, their options and media, and sharing. */
 class EntriesService {
@@ -56,25 +51,7 @@ class EntriesService {
   };
 
   /** The statements by name, read through the table models. */
-  static queries = EntriesService.statements();
-
-  /** Read every named statement from its table model's SQL folder. */
-  static statements() {
-    const tables = new FlashCardsTables(flashCardsDb);
-    const models = {
-      flashcards: tables.model(FlashcardsModel),
-      flashcard_shares: tables.model(FlashcardSharesModel),
-      public_card_removals: tables.model(PublicCardRemovalsModel),
-      flashcard_options: tables.model(FlashcardOptionsModel),
-      media: tables.model(MediaModel),
-    };
-    return Object.fromEntries(
-      Object.entries(EntriesService.QUERY_FILES).map(([name, [table, file]]) => [
-        name,
-        models[table].sql(file),
-      ])
-    );
-  }
+  static queries = FlashCardsStatements.read(EntriesService.QUERY_FILES);
 
   /** One statement per label type (CardLabelChange). */
   static relabelStatements = Object.fromEntries(
