@@ -17,7 +17,7 @@ import { UserDataService } from '../auth/userDataService.mjs';
 
 /** Backups as a service account with an app token, through the real BackupClient: access, export-only token, restore, log entry and refusals. */
 export class BackupTokenTest extends LocalTestCase {
-  static PASSWORD = 'BackupToken#2026';
+  static PASSWORD = 'BackupToken#2026-fixture-phrase';
   static PORT = 5090;
   static IAM_PORT = 5091;
 

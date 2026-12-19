@@ -3,10 +3,10 @@
 The schema is defined in two idempotent SQL files. They are the source of truth; this
 document summarizes them.
 
-| File                                                  | Owner adapter                | Contents                                                                                                                                     |
-| ----------------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| iam-service `src/scripts/sql/iam-postgres-schema.sql` | `IdentityManagementDatabase` | Schema `iam`: users, applications, roles, rights, organizations, groups, tokens, `token_policies`, `session`; seeds roles `admin` and `user` |
-| `src/scripts/sql/flashcards-postgres-schema.sql`      | `FlashCardsDatabase`         | Schema `flashcards`: all application tables (below)                                                                                          |
+| File                                                                              | Owner adapter                | Contents                                                                                                                                     |
+| --------------------------------------------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| iam-service `src/scripts/sql/iam-postgres-schema.sql`                             | `IdentityManagementDatabase` | Schema `iam`: users, applications, roles, rights, organizations, groups, tokens, `token_policies`, `session`; seeds roles `admin` and `user` |
+| `src/scripts/sql/the table models' SQL (`sql/<table>/create*.sql`, `sql/legacy/`) | `FlashCardsDatabase`         | Schema `flashcards`: all application tables (below)                                                                                          |
 
 Both adapters connect to the **same PostgreSQL database**, but each domain has **its own PostgreSQL
 schema** (IAM phase 1, CODING_STANDARDS § 0.8):

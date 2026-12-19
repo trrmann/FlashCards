@@ -28,7 +28,7 @@ import { userSettingsService } from '../auth/userSettingsService.mjs';
 
 /** A full backup (data JSON and media ZIP) rebuilds every table after the database is wiped, including re-creating the admin under a new user id. */
 export class BackupRoundTripTest extends LocalTestCase {
-  static PASSWORD = 'RoundTrip#2026';
+  static PASSWORD = 'RoundTrip#2026-fixture-phrase';
   static PNG =
     'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
   static AUDIO =

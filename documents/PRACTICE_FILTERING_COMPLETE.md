@@ -46,7 +46,7 @@ Returns card + distractors matching filters
 
 ## Code Changes
 
-### 1. **src/scripts/js/modules/db/migrations.mjs** (+25 lines) _(module since removed; schema now lives in `src/scripts/sql/flashcards-postgres-schema.sql`)_
+### 1. **src/scripts/js/modules/db/migrations.mjs** (+25 lines) _(module since removed; schema now lives in `src/scripts/sql/the table models' SQL (`sql/<table>/create\*.sql`, `sql/legacy/`))_
 
 Added migration to create `category` column:
 

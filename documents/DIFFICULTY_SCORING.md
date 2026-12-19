@@ -417,7 +417,7 @@ For shared cards:
 
 ## Files Modified
 
-- ✅ `src/scripts/js/modules/db/migrations.mjs` - Added difficulty migration _(module since removed; schema now lives in `src/scripts/sql/flashcards-postgres-schema.sql`)_
+- ✅ `src/scripts/js/modules/db/migrations.mjs` - Added difficulty migration _(module since removed; schema now lives in `src/scripts/sql/the table models' SQL (`sql/<table>/create\*.sql`, `sql/legacy/`))_
 - ✅ `src/scripts/js/modules/auth/practiceService.mjs` - Added 3 difficulty functions
 - ✅ `src/scripts/js/modules/routes/practiceRouter.mjs` - Added 3 API endpoints
 

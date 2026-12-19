@@ -24,7 +24,7 @@ export class OwnLoginTest extends LocalTestCase {
   static ROLE = 'fctest_flashcards_svc';
   static PORT = 5093;
   static IAM_PORT = 5092;
-  static PASSWORD = 'OwnLogin#2026x';
+  static PASSWORD = 'OwnLogin#2026-fixture-phrase';
   static ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../..');
 
   constructor(options) {

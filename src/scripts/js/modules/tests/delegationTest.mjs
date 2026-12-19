@@ -13,7 +13,7 @@ import { delegatesRouter } from '../routes/delegatesRouter.mjs';
 
 /** Acting on behalf of a card owner through the real routes: refused without permission, cards belong to the owner, nothing deletable, permission revocable. */
 export class DelegationTest extends LocalTestCase {
-  static PASSWORD = 'Delegate#2026x';
+  static PASSWORD = 'Delegate#2026-fixture-phrase';
   static IAM_PORT = 5093;
 
   async serve() {

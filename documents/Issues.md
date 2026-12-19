@@ -669,7 +669,7 @@ Resolved on 2026-11-03 (round 4):
 
 - **Move the data layer to platform-master-data table models (owner, 2026-11-11).** CODING_STANDARDS § 0.1 and § 5 now
   require one model class per table and one SQL file per statement (the CSE340 method). Follow the adoption
-  guide in platform-master-data `documents/TABLE_MODELS.md` once platform-master-data v0.3.0 is out: `flashcards-postgres-schema.sql` (17 tables) and the eight
+  guide in platform-master-data `documents/TABLE_MODELS.md` once platform-master-data v0.3.0 is out: the table models' SQL (`sql/<table>/create*.sql`, `sql/legacy/`) (17 tables) and the eight
   `*-queries.sql` files become per-table folders and models, start-up uses the registry, `BackupService` takes its
   tables from it. Order across services: iam-service, heros-companion, then FlashCards. Record the old files and
   their removal in a new `documents/MIGRATION.md`.

@@ -20,7 +20,7 @@ import { QuizRouter } from '../routes/quizRouter.mjs';
 
 /** Deleting a user at the IAM writes a notice and FlashCards' consumer removes that user's data; no foreign keys to the IAM's users remain. */
 export class UserDeletionTest extends LocalTestCase {
-  static PASSWORD = 'Deletion#2026x';
+  static PASSWORD = 'Deletion#2026-fixture-phrase';
   static IAM_PORT = 5094;
   static PNG =
     'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';

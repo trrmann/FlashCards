@@ -9,6 +9,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PostgresDatabase } from 'platform-master-data';
+import { FlashCardsTables } from './flashCardsTables.mjs';
 
 /** The FlashCards PostgreSQL database: named queries run with a scheduling class so users' requests come first. */
 export class FlashCardsDatabase extends PostgresDatabase {
@@ -28,12 +29,19 @@ export class FlashCardsDatabase extends PostgresDatabase {
 
   /**
    * Bootstrap the flashcards schema. It needs nothing from the iam schema (phase 3d: user ids
-   * without foreign keys), so it runs on FlashCards' own login as well.
+   * without foreign keys), so it runs on FlashCards' own login as well. In three steps: the legacy pre-bootstrap
+   * (schema, one-time move out of public: it must run before any table is made), the table models in order (a missing
+   * table is created, an existing one is upgraded), then the legacy post-bootstrap (historic migrations).
    */
   async initializeSchema() {
-    return this.initializeSchemaFromFile(
-      'flashcards-postgres-schema.sql',
+    await this.initializeSchemaFromFile(
+      'legacy/pre-bootstrap.sql',
       'FlashCards Database Initialization'
+    );
+    await new FlashCardsTables(this).provision();
+    return this.initializeSchemaFromFile(
+      'legacy/post-bootstrap.sql',
+      'FlashCards Legacy Migrations'
     );
   }
 }

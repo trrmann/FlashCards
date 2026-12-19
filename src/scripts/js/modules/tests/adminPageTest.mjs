@@ -21,7 +21,7 @@ import { UserDataService } from '../auth/userDataService.mjs';
 export class AdminPageTest extends LocalTestCase {
   static PORT = 5091;
   static IAM_PORT = 5089;
-  static PASSWORD = 'AdminPage#2026x';
+  static PASSWORD = 'AdminPage#2026-fixture-phrase';
   static ATTACK = '<img src=x onerror="window.__xss = (window.__xss || 0) + 1">';
 
   constructor(options = {}) {

@@ -16,7 +16,7 @@ import { ApiSession } from './iamApiTest.mjs';
 export class MfaSignInTest extends LocalTestCase {
   static PORT = 5088;
   static IAM_PORT = 5089;
-  static PASSWORD = 'MfaSignIn#2026';
+  static PASSWORD = 'MfaSignIn#2026-fixture-phrase';
 
   constructor(options) {
     super(options);

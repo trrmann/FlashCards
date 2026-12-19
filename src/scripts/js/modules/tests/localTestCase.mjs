@@ -22,7 +22,7 @@ export class LocalTestCase extends LocalDatabaseTest {
   );
 
   /** The password registerUser and iamToken use unless a test sets its own (a test fixture, not a secret). */
-  static PASSWORD = 'LocalTest#2026x';
+  static PASSWORD = 'LocalTest#2026-fixture-phrase';
 
   /** The rights of an application's `backup` account (as iam-service's `iam-service-account backup` grants). */
   static BACKUP_RIGHTS = [

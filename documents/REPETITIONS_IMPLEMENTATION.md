@@ -269,7 +269,7 @@ if (data.session && data.session.needsMoreAttempts) {
 ## Deployment Notes
 
 1. **Database Schema**: The `session_card_attempts` table and `session_streak` column are
-   created by the SQL bootstrap (`src/scripts/sql/flashcards-postgres-schema.sql`),
+   created by the SQL bootstrap (`src/scripts/sql/the table models' SQL (`sql/<table>/create*.sql`, `sql/legacy/`)),
    which runs idempotently on server startup
    - Creates `session_card_attempts` table
    - Adds `session_streak` column (idempotent)
@@ -290,7 +290,7 @@ if (data.session && data.session.needsMoreAttempts) {
 
 ## Files Modified
 
-- ✅ `src/scripts/js/modules/db/migrations.mjs` - Added 2 new migrations _(module since removed; schema now lives in `src/scripts/sql/flashcards-postgres-schema.sql`)_
+- ✅ `src/scripts/js/modules/db/migrations.mjs` - Added 2 new migrations _(module since removed; schema now lives in `src/scripts/sql/the table models' SQL (`sql/<table>/create\*.sql`, `sql/legacy/`))_
 - ✅ `src/scripts/js/modules/auth/practiceService.mjs` - Added 5 new session-aware functions
 - ✅ `src/scripts/js/modules/routes/practiceRouter.mjs` - Updated /api/practice/answer endpoint and imports
 - ✅ `src/views/practice.ejs` - Added session tracking and attempt counter display

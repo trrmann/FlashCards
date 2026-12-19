@@ -26,7 +26,7 @@ Services (singletons)
 Database adapters
    PostgresDatabase (platform-master-data package: config, pool, SQL file loader, health, expiry)
      ├─ IdentityManagementDatabase  (iam-service package) → its iam-postgres-schema.sql
-     └─ FlashCardsDatabase          (src/scripts/js/modules/db/) → flashcards-postgres-schema.sql
+     └─ FlashCardsDatabase          (src/scripts/js/modules/db/) → the table models' SQL (`sql/<table>/create*.sql`, `sql/legacy/`)
    │  pg.Pool (SSL, max 20)
    ▼
 PostgreSQL on Render (one database, public schema)

@@ -84,7 +84,7 @@ FlashCards/
         │   ├── prod-readonly-check.sh    # Row counts on production, read-only
         │   └── restore.sh                # Restore / recover an empty database in one command
         └── sql/
-            ├── flashcards-postgres-schema.sql   # App tables + idempotent migrations
+            ├── the table models' SQL (`sql/<table>/create*.sql`, `sql/legacy/`)   # App tables + idempotent migrations
             ├── *-queries.sql                    # Named queries (-- Query: name)
             └── test-queries.sql                 # Test-only (local scratch DB)
 ```
