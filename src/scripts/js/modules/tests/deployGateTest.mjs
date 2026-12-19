@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// The required-key check itself is tested in server-service-management; this tests the deploy gate that uses it.
+// The required-key check itself is tested in platform-service-management; this tests the deploy gate that uses it.
 test('production deploy refuses to push when required Render keys are missing', () => {
   const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../../');
   const tempDir = mkdtempSync(path.join(tmpdir(), 'flashcards-deploy-test-'));

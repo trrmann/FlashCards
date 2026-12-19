@@ -37,7 +37,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
 PROJECTS_DIR="$(dirname "${PROJECT_ROOT}")"
-IAM_ROOT="${PROJECTS_DIR}/iam-service"
+IAM_ROOT="${PROJECTS_DIR}/platform-iam"
 IAM_PROD_URL="${IAM_PROD_URL:-https://iam-service-9zsf.onrender.com}"
 HEROS_ROOT="${PROJECTS_DIR}/heros-companion"
 LIVE_WAIT_SECONDS="${LIVE_WAIT_SECONDS:-600}"

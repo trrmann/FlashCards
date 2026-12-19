@@ -63,7 +63,7 @@ export class Server {
   static WORKING_COPY_BODY_LIMIT = '3mb';
   /** The IAM's shared screens (phase 3f), served from the installed iam-service package. */
   static iamUiDirectory = path.dirname(
-    fileURLToPath(import.meta.resolve('iam-service/ui/iam-ui.js'))
+    fileURLToPath(import.meta.resolve('platform-iam/ui/iam-ui.js'))
   );
   /** Tables a read-only server needs to find, since it cannot create them. */
   static REQUIRED_TABLES = ['flashcards.flashcards'];

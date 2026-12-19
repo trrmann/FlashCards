@@ -76,7 +76,7 @@
     "nodemon": "^3.1.14",
     "prettier": "^3.9.10",
     "puppeteer": "^25.16.0",
-    "server-service-management": "github:trrmann/server-service-management#v0.2.0"
+    "platform-service-management": "github:trrmann/platform-service-management#v0.7.0"
   },
   "renderEnv": {
     "service": "FlashCards",

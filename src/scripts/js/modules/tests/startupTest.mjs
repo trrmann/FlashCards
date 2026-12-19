@@ -413,7 +413,7 @@ export class StartupTest extends LocalTestCase {
     console.log('\nShared package versions');
     const root = path.resolve(Server.projectRoot, 'node_modules');
     const wanted = [];
-    for (const dependent of ['.', 'iam-service', 'request-queue']) {
+    for (const dependent of ['.', 'platform-iam', 'platform-message-queue']) {
       const manifest =
         dependent === '.'
           ? JSON.parse(fs.readFileSync(path.join(Server.projectRoot, 'package.json'), 'utf8'))
