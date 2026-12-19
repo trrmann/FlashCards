@@ -1,6 +1,6 @@
 {
   "name": "FlashCards",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "",
   "homepage": "https://github.com/trrmann/FlashCards#readme",
   "bugs": {
@@ -30,6 +30,7 @@
     "test:deploy-gate": "node --test src/scripts/js/modules/tests/deployGateTest.mjs",
     "test:entries-import": "node --test src/scripts/js/modules/tests/entriesImportTest.mjs",
     "test:cleanup": "src/scripts/sh/local-db.sh run node src/scripts/js/modules/tests/schema-cleanup-test.mjs",
+    "test:domain": "node --test src/scripts/js/modules/tests/domainEntitiesTest.mjs",
     "test:views": "node --test src/scripts/js/modules/tests/viewsCompileTest.mjs",
     "test:api-docs": "node --test --test-force-exit src/scripts/js/modules/tests/apiDocsTest.mjs",
     "test:labels": "src/scripts/sh/local-db.sh run node src/scripts/js/modules/tests/labelsTest.mjs",

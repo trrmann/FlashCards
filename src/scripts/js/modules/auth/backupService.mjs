@@ -22,6 +22,7 @@ import { TableBackup } from 'platform-master-data';
 import { IamTables } from 'platform-iam/db';
 import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
 import { FlashCardsStatements } from '../db/flashCardsStatements.mjs';
+import { ImportExportLog } from '../domain/importExportLog.mjs';
 import { mediaArchiveService } from './mediaArchiveService.mjs';
 import { IdentityError, IdentityGateway } from '../identity/identityGateway.mjs';
 
@@ -360,7 +361,7 @@ class BackupService {
       ? this.constructor.queries.select_import_export_history_for_user
       : this.constructor.queries.select_import_export_history;
     const result = await this.database.query(query, userId ? [userId, limit] : [limit]);
-    return result.rows;
+    return result.rows.map((row) => ImportExportLog.fromRow(row).toJSON());
   }
 }
 
