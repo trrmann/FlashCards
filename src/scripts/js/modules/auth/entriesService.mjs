@@ -4,13 +4,77 @@
  */
 
 import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
+import { FlashCardsTables } from '../db/flashCardsTables.mjs';
+import { FlashcardsModel } from '../models/flashcardsModel.mjs';
+import { FlashcardSharesModel } from '../models/flashcardSharesModel.mjs';
+import { PublicCardRemovalsModel } from '../models/publicCardRemovalsModel.mjs';
+import { FlashcardOptionsModel } from '../models/flashcardOptionsModel.mjs';
+import { MediaModel } from '../models/mediaModel.mjs';
 
 /** Flashcards, their options and media, and sharing. */
 class EntriesService {
-  static queries = flashCardsDb.constructor.loadNamedSqlStatements(
-    'entries-queries.sql',
-    flashCardsDb.constructor.sqlRoot
-  );
+  /** Each statement's table and file: every statement lives in its table model's folder. */
+  static QUERY_FILES = {
+    insert_flashcard: ['flashcards', 'insertFlashcard'],
+    select_user_flashcards: ['flashcards', 'selectUserFlashcards'],
+    select_flashcard_by_question: ['flashcards', 'selectFlashcardByQuestion'],
+    select_user_flashcards_filtered_template: [
+      'flashcards',
+      'selectUserFlashcardsFilteredTemplate',
+    ],
+    select_flashcard_with_access: ['flashcards', 'selectFlashcardWithAccess'],
+    select_flashcard_owner: ['flashcards', 'selectFlashcardOwner'],
+    update_flashcard_template: ['flashcards', 'updateFlashcardTemplate'],
+    delete_flashcard: ['flashcards', 'deleteFlashcard'],
+    upsert_flashcard_share: ['flashcard_shares', 'upsertFlashcardShare'],
+    revoke_flashcard_share: ['flashcard_shares', 'revokeFlashcardShare'],
+    accept_flashcard_share: ['flashcard_shares', 'acceptFlashcardShare'],
+    reject_flashcard_share: ['flashcard_shares', 'rejectFlashcardShare'],
+    select_pending_shares: ['flashcard_shares', 'selectPendingShares'],
+    select_accepted_shares: ['flashcard_shares', 'selectAcceptedShares'],
+    select_owned_shares: ['flashcard_shares', 'selectOwnedShares'],
+    select_distinct_classes: ['flashcards', 'selectDistinctClasses'],
+    select_distinct_lessons: ['flashcards', 'selectDistinctLessons'],
+    select_distinct_categories: ['flashcards', 'selectDistinctCategories'],
+    select_distinct_lessons_for_class: ['flashcards', 'selectDistinctLessonsForClass'],
+    select_public_cards_for_user: ['flashcards', 'selectPublicCardsForUser'],
+    insert_public_card_removal: ['public_card_removals', 'insertPublicCardRemoval'],
+    delete_public_card_removal: ['public_card_removals', 'deletePublicCardRemoval'],
+    select_removed_public_cards: ['public_card_removals', 'selectRemovedPublicCards'],
+    update_flashcards_visibility_batch: ['flashcards', 'updateFlashcardsVisibilityBatch'],
+    insert_public_card_removals_batch: ['public_card_removals', 'insertPublicCardRemovalsBatch'],
+    delete_public_card_removals_batch: ['public_card_removals', 'deletePublicCardRemovalsBatch'],
+    select_flashcard_options: ['flashcard_options', 'selectFlashcardOptions'],
+    insert_flashcard_option: ['flashcard_options', 'insertFlashcardOption'],
+    delete_flashcard_options: ['flashcard_options', 'deleteFlashcardOptions'],
+    select_options_for_cards: ['flashcard_options', 'selectOptionsForCards'],
+    select_storage_usage: ['media', 'selectStorageUsage'],
+    insert_media: ['media', 'insertMedia'],
+    select_media: ['media', 'selectMedia'],
+    select_media_by_ids: ['media', 'selectMediaByIds'],
+    delete_unreferenced_media: ['media', 'deleteUnreferencedMedia'],
+  };
+
+  /** The statements by name, read through the table models. */
+  static queries = EntriesService.statements();
+
+  /** Read every named statement from its table model's SQL folder. */
+  static statements() {
+    const tables = new FlashCardsTables(flashCardsDb);
+    const models = {
+      flashcards: tables.model(FlashcardsModel),
+      flashcard_shares: tables.model(FlashcardSharesModel),
+      public_card_removals: tables.model(PublicCardRemovalsModel),
+      flashcard_options: tables.model(FlashcardOptionsModel),
+      media: tables.model(MediaModel),
+    };
+    return Object.fromEntries(
+      Object.entries(EntriesService.QUERY_FILES).map(([name, [table, file]]) => [
+        name,
+        models[table].sql(file),
+      ])
+    );
+  }
 
   /** One statement per label type (CardLabelChange). */
   static relabelStatements = Object.fromEntries(

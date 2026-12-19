@@ -263,9 +263,11 @@ garbage-collected by the service.
 
 ## Query files
 
-All SQL used at runtime lives in named-query files under `src/scripts/sql/`
-(`-- Query: <name>` sections, one statement each, loaded by `PostgresDatabase.loadNamedSqlStatements`):
-`entries-queries.sql`, `practice-queries.sql`, `quiz-queries.sql`, `backup-queries.sql`,
+The card, share, option and media statements (formerly `entries-queries.sql`) are one file each in their
+table's folder under `src/scripts/sql/` (for example `flashcards/selectUserFlashcards.sql`) and are read through the
+table models (`TableModel.sql`). The rest still live in named-query files
+(`-- Query: <name>` sections, one statement each, loaded by `PostgresDatabase.loadNamedSqlStatements`) until slices C and D of task-255:
+`practice-queries.sql`, `quiz-queries.sql`, `backup-queries.sql`,
 `system-queries.sql`, `user-settings-queries.sql`, `test-queries.sql`. The IAM queries live in iam-service and the introspection and transaction queries in platform-master-data.
 Templates use `{{placeholders}}` for dynamic filter clauses; values are always bound parameters.
 
