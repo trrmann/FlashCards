@@ -266,7 +266,7 @@ garbage-collected by the service.
 All SQL used at runtime lives in named-query files under `src/scripts/sql/`
 (`-- Query: <name>` sections, one statement each, loaded by `PostgresDatabase.loadNamedSqlStatements`):
 `entries-queries.sql`, `practice-queries.sql`, `quiz-queries.sql`, `backup-queries.sql`,
-`system-queries.sql`, `user-settings-queries.sql`, `test-queries.sql`. The IAM queries live in iam-service and the introspection and transaction queries in platform-db.
+`system-queries.sql`, `user-settings-queries.sql`, `test-queries.sql`. The IAM queries live in iam-service and the introspection and transaction queries in platform-master-data.
 Templates use `{{placeholders}}` for dynamic filter clauses; values are always bound parameters.
 
 ## Backup and recovery
@@ -282,7 +282,7 @@ Templates use `{{placeholders}}` for dynamic filter clauses; values are always b
 - Older files (3.1, 3.0, 2.0: one combined data set) are split into the two parts first; per-user settings in `users`
   columns (before 3.1) become `user_settings` rows.
 - Times without a time zone are exported as clock-time text, so a restore on a machine in another time zone doesn't
-  shift them (platform-db `TableBackup`).
+  shift them (platform-master-data `TableBackup`).
 - The automated round-trip test (`npm run test:roundtrip`, through an IAM service the test starts; run by
   `deploy.sh -preview`) proves a wipe → bootstrap → re-created admin → import rebuilds every table and media
   item.

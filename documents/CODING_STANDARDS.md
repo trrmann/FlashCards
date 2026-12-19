@@ -24,8 +24,8 @@ owner-mandated rules to section 0.
 
 - Every SQL statement **must** live in its **own** `.sql` file, in the folder of the table it belongs to:
   `src/scripts/sql/<table>/<verb><Table>.sql` (`users/createUsers.sql`, `users/findUsersById.sql`). The table's
-  model class loads it through platform-db's `TableModel` (owner decision, 2026-11-11: the CSE340 data-model method;
-  design and adoption guide in platform-db `documents/TABLE_MODELS.md`). SQL that belongs to no table (transactions,
+  model class loads it through platform-master-data's `TableModel` (owner decision, 2026-11-11: the CSE340 data-model method;
+  design and adoption guide in platform-master-data `documents/TABLE_MODELS.md`). SQL that belongs to no table (transactions,
   locks, introspection) lives the same way in `src/scripts/sql/<area>/`. The exception is a table's three
   lifecycle scripts, `create<Table>.sql`, `upgrade<Table>.sql` and `defaultLoad<Table>.sql`, which may hold several
   statements (a table and its indexes), run in order. Statements that are the same for every table (count, has
@@ -47,7 +47,7 @@ owner-mandated rules to section 0.
 
 - Partial updates use fixed statements, for example `SET col = COALESCE($n, col)`, or separate named queries.
 - Transactions use named queries (for example `begin_transaction` / `commit_transaction` /
-  `rollback_transaction` in platform-db's shared `transaction-queries.sql`).
+  `rollback_transaction` in platform-master-data's shared `transaction-queries.sql`).
 - **Only exception:** generic table-level operations where an identifier cannot be a bound parameter
   (backup/restore across all tables, introspection). The `.sql` file must hold the complete
   statement and all of its syntax. JS may fill `{{table}}`, `{{columns}}`, and `{{placeholders}}`

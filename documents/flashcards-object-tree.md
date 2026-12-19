@@ -24,7 +24,7 @@ repeated. Collaborators named here are source dependencies, not assurances that 
   `FORMAT_VERSION`, `appTables`, `identityTables`, `userReferenceColumns`, `serialPkTables`,
   `LEGACY_USER_SETTINGS`; `constructor()`, `exportBackup()`, `exportMediaArchive()`, static `parts()`,
   static `invalid()`, `resolveMedia()`, `importBackup()`, `logImportExport()`, `getImportExportHistory()`.
-  Public assigned state `database`, `identity`, `tables`; uses platform-db `TableBackup`,
+  Public assigned state `database`, `identity`, `tables`; uses platform-master-data `TableBackup`,
   IAM table metadata and `MediaArchiveService`.
 - [`EntriesService`](../src/scripts/js/modules/auth/entriesService.mjs#L8): static fields `queries`,
   `QUESTION_TYPES`, `BLOCK_FORMS`, `ANSWER_MODES`; `constructor()`, `attachUserNames()`, `createMedia()`,
@@ -61,7 +61,7 @@ repeated. Collaborators named here are source dependencies, not assurances that 
 
 ## Database and disabled prototype
 
-- [`FlashCardsDatabase`](../src/scripts/js/modules/db/flashCardsDatabase.mjs#L13) **extends** platform-db
+- [`FlashCardsDatabase`](../src/scripts/js/modules/db/flashCardsDatabase.mjs#L13) **extends** platform-master-data
   `PostgresDatabase`: static fields `QUERY_RULES`, `sqlRoot`, `SCHEMA`; `initializeSchema()`.
 - [`DatabaseFactory`](../src/scripts/js/modules/db/databaseFactory.mjs#L12), uncommitted: static
   `shouldUseWorkingCopy()`, `createDatabase()`, `startWorkingCopy()`. Uses `flashCardsDb`; the normal creation

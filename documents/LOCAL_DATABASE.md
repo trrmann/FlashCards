@@ -9,7 +9,7 @@ Render database. It's the approved exception to "one database for all environmen
 
 | Item        | Value                                                                                                           |
 | ----------- | --------------------------------------------------------------------------------------------------------------- |
-| Script      | `src/scripts/sh/local-db.sh` (on the VS Code terminal `PATH`): a wrapper for platform-db's shared script        |
+| Script      | `src/scripts/sh/local-db.sh` (on the VS Code terminal `PATH`): a wrapper for platform-master-data's shared script        |
 | Server      | The installed PostgreSQL 18 binaries (`postgresql-server` + `postgresql-contrib`), same major version as Render |
 | Data        | `~/.local/share/platform-db/` (one cluster for all platform projects), outside the repo, mode 700/600           |
 | Listens on  | `127.0.0.1:5433` only (the system PostgreSQL service on 5432 is not touched)                                    |

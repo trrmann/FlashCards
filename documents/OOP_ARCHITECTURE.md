@@ -29,7 +29,7 @@ consumer. Routers use shared service instances; services use the `FlashCardsData
 Identity is an HTTP gateway to IAM, optionally using the framework's sealed queue transport. The two local
 browser classes coexist with substantial inline scripts in EJS and IAM-provided UI.
 
-The manifest pins `iam-service` `v0.35.2`, `platform-db` `v0.22.0`, and `platform-framework` `v0.38.1`;
+The manifest pins `iam-service` `v0.35.2`, `platform-master-data` `v0.22.0`, and `platform-framework` `v0.38.1`;
 the embedded PostgreSQL package was added in the uncommitted prototype. A dependency pin or source review
 does not establish which code is deployed. This repository has no `documents/ARCHITECTURE_DECISIONS.md` at
 this snapshot, so fallback authorization is not established by that file.

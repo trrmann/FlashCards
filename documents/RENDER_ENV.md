@@ -28,7 +28,7 @@ This project's service name and required keys are in the `renderEnv` section of 
 ## Working copy (task-476)
 
 With `WORKING_COPY=on` the data is a copy in the application's own PostgreSQL (started inside the instance), loaded from master data on shelondra at start and
-sent back every few seconds; the Render database is not used. Off by default. See platform-db `documents/WORKING_COPY.md` and platform-framework
+sent back every few seconds; the Render database is not used. Off by default. See platform-master-data `documents/WORKING_COPY.md` and platform-framework
 `documents/APP_DATA_MOVE_DESIGN.md`.
 
 | Variable                  | Value                                                                             |

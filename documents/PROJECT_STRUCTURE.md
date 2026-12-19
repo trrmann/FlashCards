@@ -17,7 +17,7 @@ and answers. Data is stored in PostgreSQL on Render.
 
 ## Directory structure
 
-FlashCards depends on two shared packages, installed from GitHub (platform-db `v0.2.5`, iam-service `v0.1.23`) (Render builds with `src/scripts/sh/render-build.sh`): **platform-db** (`PostgresDatabase`, `LocalDatabaseTest`, the shared `local-db.sh`) and **iam-service** (`IdentityManagementDatabase`, `userAuthService`, `validationService`, `organizationService`, `OrganizationRouter`, the IAM service and `IamClient`). Their code and SQL are no longer in this repository.
+FlashCards depends on two shared packages, installed from GitHub (platform-master-data `v0.2.5`, iam-service `v0.1.23`) (Render builds with `src/scripts/sh/render-build.sh`): **platform-master-data** (`PostgresDatabase`, `LocalDatabaseTest`, the shared `local-db.sh`) and **iam-service** (`IdentityManagementDatabase`, `userAuthService`, `validationService`, `organizationService`, `OrganizationRouter`, the IAM service and `IamClient`). Their code and SQL are no longer in this repository.
 
 ```text
 FlashCards/
@@ -48,7 +48,7 @@ FlashCards/
         │   ├── server.mjs        # class Server: middleware, page routes, API mounting, DB bootstrap
         │   ├── appSiteData.mjs   # Page title / user name for templates
         │   ├── db/
-        │   │   └── flashCardsDatabase.mjs          # App schema owner (extends platform-db PostgresDatabase)
+        │   │   └── flashCardsDatabase.mjs          # App schema owner (extends platform-master-data PostgresDatabase)
         │   ├── auth/             # Domain services (see ARCHITECTURE.md)
         │   │   ├── entriesService.mjs   practiceService.mjs
         │   │   ├── userSettingsService.mjs   # last page, storage limit (flashcards.user_settings)
@@ -70,7 +70,7 @@ FlashCards/
         │       ├── testResults.mjs
         │       ├── backup-roundtrip.mjs     # npm run test:roundtrip entry
         │       ├── backupRoundTripTest.mjs  # Backup wipe/restore proof (local DB only)
-        │       ├── localTestCase.mjs        # Extends platform-db LocalDatabaseTest: resets iam + flashcards
+        │       ├── localTestCase.mjs        # Extends platform-master-data LocalDatabaseTest: resets iam + flashcards
         │       ├── iam-api-test.mjs         # npm run test:iam entry
         │       └── iamApiTest.mjs           # /api/iam endpoint tests (local DB only)
         ├── sh/                           # Shell scripts: on PATH in the VS Code terminal (any dir)
@@ -78,7 +78,7 @@ FlashCards/
         │   ├── backup-token.sh           # Store the backup app token in the Secret Service keyring for backup.sh
         │   ├── release.sh                # Release to production with backup, every test and a live check enforced
         │   ├── deploy.sh                 # deploy.sh -dev | -preview | -prod | -all
-        │   ├── local-db.sh               # Wrapper for platform-db's local-db.sh (LOCAL_DATABASE.md)
+        │   ├── local-db.sh               # Wrapper for platform-master-data's local-db.sh (LOCAL_DATABASE.md)
         │   ├── render-build.sh           # Render build command: GitHub package access, then npm ci
         │   ├── pull-prod.sh              # Refresh the local dev database from production (read-only dump)
         │   ├── prod-readonly-check.sh    # Row counts on production, read-only

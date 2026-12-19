@@ -41,7 +41,7 @@ plus `RENDER_URL` in `deploy.sh`).
 | `IAM_DEV_CLIENT_SECRET`       | ❌ (optional secret)                       | —                                       | Overrides `IAM_CLIENT_SECRET` for the local development IAM service                                                                                             |
 | `IAM_PREVIEW_CLIENT_SECRET`   | ❌ (optional secret)                       | —                                       | Overrides `IAM_CLIENT_SECRET` for the local preview IAM service                                                                                                 |
 | `IAM_CLIENT_ID`               | optional                                   | `flashcards`                            | FlashCards' application key at the IAM service                                                                                                                  |
-| `GITHUB_TOKEN`                | ✅ (build only, secret)                    | —                                       | Read-only access to the private packages `trrmann/iam-service`, `trrmann/platform-db` and `trrmann/request-queue`. Used only by `render-build.sh`, never logged |
+| `GITHUB_TOKEN`                | ✅ (build only, secret)                    | —                                       | Read-only access to the private packages `trrmann/iam-service`, `trrmann/platform-master-data` and `trrmann/request-queue`. Used only by `render-build.sh`, never logged |
 
 ## Build command
 
@@ -51,7 +51,7 @@ That command also works for code without the script (today's `main`), so it can 
 packages from GitHub: it rewrites `git+ssh` to HTTPS and supplies `GITHUB_TOKEN` through a git credential helper, so the
 token never appears in a URL or a log. Then it runs `npm ci`. Without the token, installing the private iam-service
 package fails with a clear message. The token should be a fine-grained GitHub token with read-only **Contents**
-permission on the three private packages FlashCards installs: `trrmann/iam-service`, `trrmann/platform-db` and
+permission on the three private packages FlashCards installs: `trrmann/iam-service`, `trrmann/platform-master-data` and
 `trrmann/request-queue` (missing one fails the build with `Write access to repository not granted` / 403 for that
 repository, as on 2026-11-11 for request-queue).
 

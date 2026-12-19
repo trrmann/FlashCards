@@ -7,7 +7,7 @@
 
 > **Critical cross-project development gate:** Before Phase 1 starts, finish any active in-flight change. Then pause
 > unrelated development across all seven projects. Resume it only after this sequence passes final interoperability
-> checks: platform-db → request-queue → iam-service → FlashCards → Heros Companion → Wurm Tools web → Wurm Tools
+> checks: platform-master-data → request-queue → iam-service → FlashCards → Heros Companion → Wurm Tools web → Wurm Tools
 > helper. Only work required by this sequence or to clear its blockers may proceed during the gate.
 
 ## high pri
@@ -100,7 +100,7 @@ verifying, since the failed backup import on Render needs the merge fix to compl
 > code currently live on Render (which expects `public`) stops working until the branch is deployed there.
 > Do it in one sitting:
 >
-> 0. **Shared packages: published 2026-11-04.** `trrmann/platform-db` (`v0.1.2`) and `trrmann/request-queue` (`v0.1.1`)
+> 0. **Shared packages: published 2026-11-04.** `trrmann/platform-master-data` (`v0.1.2`) and `trrmann/request-queue` (`v0.1.1`)
 >    are public, `trrmann/iam-service` (`v0.1.1`) is private; FlashCards depends on the tags. **Before step 2, on Render:**
 >    add the `GITHUB_TOKEN` environment variable, set the Build Command to the fallback form in
 >    RENDER_ENVIRONMENT_VARIABLES.md (it runs `render-build.sh` when present, else `npm install`, so it is safe for
@@ -234,7 +234,7 @@ Follow-ups:
   `test:entries-import` and `test:deploy-gate` pass, on the scratch cluster.
 
 - **The newest shared packages; test:own-login on development's IAM settings (2026-11-19).** iam-service v0.12.0 →
-  v0.16.1 and platform-db v0.3.1 → v0.10.2 (with platform-framework v0.7.0 and request-queue v0.5.3: one copy of each,
+  v0.16.1 and platform-master-data v0.3.1 → v0.10.2 (with platform-framework v0.7.0 and request-queue v0.5.3: one copy of each,
   as `test:startup` checks). `test:own-login` failed since the coordinated-port change (e77f027): development reads
   IAM's address from `IAM_DEV_URL` / `IAM_DEV_CLIENT_SECRET` only, but the test still passed `IAM_URL`, so the server
   fell back to local identity and tried to create IAM's tables in `public` ("permission denied for schema public").
@@ -242,7 +242,7 @@ Follow-ups:
   needed and is removed. **Verified:** verify plus all 16 release suites on the scratch cluster.
 
 - **Render build: the platform build token and Node 24 (task-278, 2026-11-19).** Render's `GITHUB_TOKEN` is now
-  the same fine-grained build token iam-service, master-data and request-queue use (it reads platform-db,
+  the same fine-grained build token iam-service, master-data and request-queue use (it reads platform-master-data,
   platform-framework and request-queue too, which the next iam-service pin needs), set with iam-service's
   `npm run core-setup -- apps` (copied in memory, never printed); the Build Command already runs
   `render-build.sh`. `.node-version` pins Node 24, so Render does not pick an untested newer Node. **Verified:** the
@@ -268,8 +268,8 @@ Follow-ups:
   or `enroll` when the IAM asks for MFA; `/mfa` shows `<iam-mfa-sign-in>`, `/api/auth/mfa` is the gateway's
   `mfaSignInRouter` (it starts the FlashCards session at the end), and the profile has `<iam-mfa>`. Registration
   follows the same redirect (the first user is a domain admin). The removed iam-service names are migrated
-  (`IamTables.for(db).provision()`, `IamTables.backupTables()`; the round-trip test reads tables through platform-db
-  v0.3.1's `listSchemaTables` and `TableBackup.selectAll`). Dependencies: iam-service v0.2.1, platform-db v0.3.1,
+  (`IamTables.for(db).provision()`, `IamTables.backupTables()`; the round-trip test reads tables through platform-master-data
+  v0.3.1's `listSchemaTables` and `TableBackup.selectAll`). Dependencies: iam-service v0.2.1, platform-master-data v0.3.1,
   request-queue v0.1.8. New suite `npm run test:mfa` (13 checks); every other suite passes.
 
 - **Phase 3f: the IAM's shared screens in FlashCards (2026-11-05).**
@@ -347,7 +347,7 @@ Follow-ups:
   - **Also found:** `package-lock.json` kept request-queue 0.1.4 after iam-service asked for newer versions. npm doesn't
     move a nested git dependency, and Render installs from the lock, so production never had last release's
     per-request timeout. The lock is corrected, and `test:startup` now checks that every shared package is installed
-    at the version its dependents ask for. That check found one more drift (request-queue on platform-db 0.2.4), now
+    at the version its dependents ask for. That check found one more drift (request-queue on platform-master-data 0.2.4), now
     aligned (request-queue v0.1.7, iam-service v0.1.18).
 
   **Resolved:**
@@ -390,14 +390,14 @@ Follow-ups:
   - round trip 167/167 in both modes, IAM 79/79 in both modes, `test:identity` 13/13, `test:startup` 16/16.
 
 - **Phase 3d step 3: per-service backups, format 4.0 (2026-11-04).**
-  - The data JSON bundles the IAM's identity part and FlashCards' own part (platform-db `TableBackup` on the
+  - The data JSON bundles the IAM's identity part and FlashCards' own part (platform-master-data `TableBackup` on the
     `flashcards` schema).
   - The identity part comes through the gateway, so it works in-process and over HTTP. It is included only for
     platform admins (owner decision), and restoring users needs one (403 otherwise).
   - Restore runs in two steps (owner decision): identity, then FlashCards' data with merged ids rewritten. A failed
     second step answers 422, says users were restored, and asks for a rerun.
   - 3.1, 3.0 and 2.0 files are split and restore.
-  - Fixed on the way (platform-db v0.2.4 and v0.2.5): backup column names are checked against the catalog, so a
+  - Fixed on the way (platform-master-data v0.2.4 and v0.2.5): backup column names are checked against the catalog, so a
     crafted file can't inject SQL; times without a zone no longer shift by the machine's UTC offset when a backup
     passes through JSON (a laptop restore of a downloaded file was affected; Render, in UTC, was not).
 
@@ -420,13 +420,13 @@ Follow-ups:
   Undo: remove `IAM_URL` on FlashCards.
 
 - **Quieter production log and no autofill in the admin form (2026-11-04).**
-  - platform-db v0.2.3 (iam-service v0.1.12) logs only slow queries in production (`DB_PG_LOG_QUERIES`) instead of
+  - platform-master-data v0.2.3 (iam-service v0.1.12) logs only slow queries in production (`DB_PG_LOG_QUERIES`) instead of
     every query, including each health check.
   - The admin **Create New User** form and the change-password fields no longer get the browser's saved login
     (`autocomplete="off"` / `new-password`): Chrome had filled the admin's own username and password into the new-user
     form.
 
-  **Resolved:** test suites below; platform-db `npm test` 56/56.
+  **Resolved:** test suites below; platform-master-data `npm test` 56/56.
 
 - **Phase 3c: identity through a gateway, in-process or over HTTP (2026-11-04).**
   - Every identity call (sign-in, registration, first-run setup, profile, password, visibility, directory, sharing
@@ -472,7 +472,7 @@ Follow-ups:
 
 - **Shared packages: rotatable app secrets and per-app database logins (2026-11-04).** iam-service `v0.1.6` (an app
   secret's `…_PREVIOUS` value is accepted during a rotation) and `v0.1.7` (`iam-provision`: one login per service,
-  limited to its own schema; `iam.applications` gains `db_role` / `db_schema`); platform-db `v0.2.2` (the local app
+  limited to its own schema; `iam.applications` gains `db_role` / `db_schema`); platform-master-data `v0.2.2` (the local app
   user may create roles, like Render's). Production unchanged until phase 3c: FlashCards keeps the admin login, and the
   `flashcards_svc` / `iam_svc` logins are created on Render by the owner with `iam-provision`. Before FlashCards
   switches, its schema file must create the `flashcards` schema only when missing (iam-service section 3).
@@ -487,7 +487,7 @@ Follow-ups:
   healthy; data unchanged (7 users, 137 cards, 5 media, 8 quizzes, 20 sessions). The old password no longer logs in.
 
 - **Queued, throttled and prioritized database work (2026-11-04, owner request).**
-  - Every query now runs through platform-db `v0.2.1`'s `QueryScheduler`: concurrency = pool size, waiting limits per
+  - Every query now runs through platform-master-data `v0.2.1`'s `QueryScheduler`: concurrency = pool size, waiting limits per
     class, aging, retry through short outages, transactions retried as a whole.
   - IAM checks are `critical` (iam-service `v0.1.5`).
   - FlashCards' import/export log queries and all backup and restore work are `background` (`BackupService.WORK`), so
@@ -495,7 +495,7 @@ Follow-ups:
   - New settings: `DB_PG_POOL_MAX`, `DB_PG_RATE_PER_SECOND`/`_BURST`, `DB_PG_QUERY_RULES`, `DB_PG_SCHEDULER`.
 
   **Resolved:** `test:startup` 16/16 (3 scheduling-class checks), `test:roundtrip` 152/152 (backup and import through
-  the scheduler), `test:iam` 79/79, `test:cleanup` 6/6, verify clean; platform-db `test:scheduler` 21/21 and
+  the scheduler), `test:iam` 79/79, `test:cleanup` 6/6, verify clean; platform-master-data `test:scheduler` 21/21 and
   `test:database` 50/50; request-queue 27/27; iam-service 53 + 41 + 18 + 7.
 
 - **Empty leftover tables in public after the incident (2026-11-04, owner request).** The bootstraps of iam-service
@@ -517,17 +517,17 @@ Follow-ups:
 - **Local dev database; production only via Render (owner request, 2026-11-04).**
   - `deploy.sh -dev` and `-preview` use the local `flashcards_dev_local`, which `pull-prod.sh` refreshes from
     production (read-only dump, local database dropped first, dump deleted after the restore).
-  - `deploy.sh -preview --remote` runs against production read-only (platform-db `v0.1.3` `DB_PG_READ_ONLY`:
+  - `deploy.sh -preview --remote` runs against production read-only (platform-master-data `v0.1.3` `DB_PG_READ_ONLY`:
     PostgreSQL refuses writes, schema bootstrap skipped).
-  - The server refuses development/preview on a writable remote database (platform-db `v0.1.4` `DatabaseTargetGuard`,
+  - The server refuses development/preview on a writable remote database (platform-master-data `v0.1.4` `DatabaseTargetGuard`,
     shared with iam-service `v0.1.3`). Override: `DB_PG_ALLOW_REMOTE_WRITES`.
   - Tests keep `flashcards_local`.
 
   **Resolved:**
   - `test:startup` 18/18 (guard cases; a read-only server starts without bootstrap, a sign-up fails and writes
-    nothing; after the guard moved to platform-db, its cases are tested there and `test:startup` is 13/13 with one
+    nothing; after the guard moved to platform-master-data, its cases are tested there and `test:startup` is 13/13 with one
     construction check); `test:roundtrip` 152/152; `test:iam` 79/79; `npm run verify` clean.
-  - platform-db 44/44 (8 read-only checks); request-queue 27/27 and iam-service 49 + 41 + 15 on platform-db `v0.1.3`.
+  - platform-master-data 44/44 (8 read-only checks); request-queue 27/27 and iam-service 49 + 41 + 15 on platform-master-data `v0.1.3`.
   - The dev path ran end to end on `flashcards_dev_local` (healthy).
   - `deploy.sh` rejects `--remote` without `-preview`; `pull-prod.sh` cancels without changes.
 
@@ -535,13 +535,13 @@ Follow-ups:
   - Before: FlashCards tried the database once, logged a warning and never ran the schema bootstrap again.
   - Now it listens at once, answers 503 "starting" with `Retry-After`, waits with backoff and retries until the
     database is up, then bootstraps.
-  - Uses platform-db `v0.1.2` (connection wait, bootstrap lock, no process exit on a dropped idle connection) and
+  - Uses platform-master-data `v0.1.2` (connection wait, bootstrap lock, no process exit on a dropped idle connection) and
     iam-service `v0.1.1` (with request-queue `v0.1.1`, whose worker no longer dies on a database drop).
   - Render: Health Check Path `/api/health`.
 
   **Resolved:** `npm run test:startup` 7/7 (database behind a TCP relay that starts after a full wait round gave up);
   `test:roundtrip` 152/152 and `test:iam` 79/79 unchanged; `npm run verify` clean. The package suites pass too:
-  platform-db 36/36, request-queue 27/27, iam-service 49 + 41 + 15. The design for per-app database logins,
+  platform-master-data 36/36, request-queue 27/27, iam-service 49 + 41 + 15. The design for per-app database logins,
   rotatable app credentials and queued database work is in iam-service `documents/PLATFORM_ACCESS_AND_STARTUP.md`.
 
 The items below were resolved on 2026-11-03 (commit `5b5be62`).
@@ -667,9 +667,9 @@ Resolved on 2026-11-03 (round 4):
   All suites pass against the local build. To do when v0.4.0 is tagged: pin it, rerun every suite, release. Then
   the backup routes can use `webIdentity.requireRights('backup.export')`.
 
-- **Move the data layer to platform-db table models (owner, 2026-11-11).** CODING_STANDARDS § 0.1 and § 5 now
+- **Move the data layer to platform-master-data table models (owner, 2026-11-11).** CODING_STANDARDS § 0.1 and § 5 now
   require one model class per table and one SQL file per statement (the CSE340 method). Follow the adoption
-  guide in platform-db `documents/TABLE_MODELS.md` once platform-db v0.3.0 is out: `flashcards-postgres-schema.sql` (17 tables) and the eight
+  guide in platform-master-data `documents/TABLE_MODELS.md` once platform-master-data v0.3.0 is out: `flashcards-postgres-schema.sql` (17 tables) and the eight
   `*-queries.sql` files become per-table folders and models, start-up uses the registry, `BackupService` takes its
   tables from it. Order across services: iam-service, heros-companion, then FlashCards. Record the old files and
   their removal in a new `documents/MIGRATION.md`.
