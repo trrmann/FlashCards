@@ -1,5 +1,7 @@
 # FlashCards Documentation
 
+Contributor roles, review, and building other projects on the platform: [CONTRIBUTORS_AND_CONSUMERS](https://github.com/trrmann/platform-framework/blob/main/documents/CONTRIBUTORS_AND_CONSUMERS.md) (shared base for every platform project).
+
 FlashCards is an Express 5 + EJS + PostgreSQL web app for studying flashcards. It includes a 3-box
 Leitner practice system, multiple-choice quizzes, card sharing and public cards, multimedia cards
 (image, recorded audio, text-to-speech, voice answers), per-user storage quotas, and admin backup and restore.
