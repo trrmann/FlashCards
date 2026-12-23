@@ -259,6 +259,21 @@ class AdminRouter extends BaseRouter {
     });
 
     /**
+     * POST /api/admin/jobs/user-events
+     * A scheduler's call (task-453): handle the IAM's waiting user notices now. A platform admin, or an app token
+     * holding the application's `jobs.run` right. The in-process 10-minute pull stays as the fallback.
+     */
+    router.post('/jobs/user-events', this.requireAdminOrRight('jobs.run'), async (req, res) => {
+      try {
+        const handled = await req.app.locals.userEvents.pull();
+        return res.status(200).json({ status: 'success', handled });
+      } catch (error) {
+        console.error('User event job error:', error.message);
+        return res.status(500).json({ status: 'error', message: 'User event pull failed' });
+      }
+    });
+
+    /**
      * GET /api/admin/backup/access
      * Who the caller is for backups (backup-token.sh checks a token with it): `{ principal, allowed }` for an app
      * token, `{ principal: null }` for a signed-in admin.

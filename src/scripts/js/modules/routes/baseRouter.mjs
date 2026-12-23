@@ -54,7 +54,7 @@ export class BaseRouter {
    * Middleware factory for the backup routes: an app token holding `right` (a service account, iam-service
    * MIGRATION.md L12; req.serviceAccount = { principal, allowed }, with the matching identity.backup.* right
    * checked too), else a signed-in administrator, as before. A backup job never signs in as a person.
-   * @param {'backup.export'|'backup.import'} right
+   * @param {'backup.export'|'backup.import'|'jobs.run'} right
    */
   requireAdminOrRight(right) {
     return async (req, res, next) => {
