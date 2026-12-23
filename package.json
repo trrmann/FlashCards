@@ -1,6 +1,6 @@
 {
   "name": "FlashCards",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "",
   "homepage": "https://github.com/trrmann/FlashCards#readme",
   "bugs": {
@@ -30,6 +30,7 @@
     "test:deploy-gate": "node --test src/scripts/js/modules/tests/deployGateTest.mjs",
     "test:entries-import": "node --test src/scripts/js/modules/tests/entriesImportTest.mjs",
     "test:cleanup": "src/scripts/sh/local-db.sh run node src/scripts/js/modules/tests/schema-cleanup-test.mjs",
+    "test:design-parity": "node --test src/scripts/js/modules/tests/designParityTest.mjs",
     "test:domain": "node --test src/scripts/js/modules/tests/domainEntitiesTest.mjs",
     "test:views": "node --test src/scripts/js/modules/tests/viewsCompileTest.mjs",
     "test:api-docs": "node --test --test-force-exit src/scripts/js/modules/tests/apiDocsTest.mjs",
@@ -61,9 +62,9 @@
     "node-fetch": "^3.3.2",
     "pg": "^8.23.1",
     "platform-framework": "github:trrmann/platform-framework#v0.51.0",
-    "platform-iam": "github:trrmann/platform-iam#v0.71.0",
-    "platform-master-data": "github:trrmann/platform-master-data#v0.37.0",
-    "platform-message-queue": "github:trrmann/platform-message-queue#v0.48.0",
+    "platform-iam": "github:trrmann/platform-iam#v0.75.0",
+    "platform-master-data": "github:trrmann/platform-master-data#v0.38.0",
+    "platform-message-queue": "github:trrmann/platform-message-queue#v0.49.0",
     "swagger-ui-dist": "^5.36.0"
   },
   "devDependencies": {
