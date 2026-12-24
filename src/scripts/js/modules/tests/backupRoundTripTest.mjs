@@ -14,7 +14,7 @@
  */
 
 import crypto from 'node:crypto';
-import { TableBackup } from 'platform-master-data';
+import { DesignImport } from 'platform-master-data';
 import { LocalTestCase } from './localTestCase.mjs';
 import { IamTables } from 'platform-iam/db';
 import { Totp } from 'platform-iam/mfa';
@@ -348,7 +348,7 @@ export class BackupRoundTripTest extends LocalTestCase {
     const data = {};
     for (const table of await this.databaseTables()) {
       const db = IamTables.backupTables().includes(table) ? this.identityDatabase : this.database;
-      const reader = new TableBackup({
+      const reader = new DesignImport({
         database: db,
         schema: db.constructor.SCHEMA,
         tables: [table],

@@ -7,7 +7,7 @@
  * - The identity part (every user and password hash) comes from the IAM, through the identity
  *   gateway, and only for a platform admin (owner decision); anyone else's backup has
  *   identity: null.
- * - FlashCards' part is the `flashcards` schema (platform-master-data TableBackup); media data lives in
+ * - FlashCards' part is the `flashcards` schema (platform-master-data DesignImport, from the tables' designs); media data lives in
  *   the ZIP, matched by media id.
  *
  * Restore runs in two steps, each one transaction: the identity part through the gateway (users
@@ -18,9 +18,11 @@
  * two parts first.
  */
 
-import { TableBackup } from 'platform-master-data';
+import { DesignImport } from 'platform-master-data';
+import { SchemaDesign } from 'platform-master-data/schema';
 import { IamTables } from 'platform-iam/db';
 import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
+import { FlashCardsTables } from '../db/flashCardsTables.mjs';
 import { FlashCardsStatements } from '../db/flashCardsStatements.mjs';
 import { ImportExportLog } from '../domain/importExportLog.mjs';
 import { mediaArchiveService } from './mediaArchiveService.mjs';
@@ -90,12 +92,20 @@ class BackupService {
   constructor({ database = flashCardsDb, identity = null } = {}) {
     this.database = database;
     this.identity = identity;
-    this.tables = new TableBackup({
+    this.tables = DesignImport.fromDesign({
+      design: BackupService.design(),
       database,
-      schema: database.constructor.SCHEMA,
-      tables: BackupService.appTables,
-      serialPkTables: BackupService.serialPkTables,
       work: BackupService.WORK,
+    });
+  }
+
+  /** The schema design of the backed-up tables (every table but the transient `session`). */
+  static design() {
+    return new SchemaDesign({
+      name: 'flashcards',
+      tables: FlashCardsTables.MODELS.map(([, Model]) => Model.DESIGN).filter(
+        (table) => table.name !== 'session'
+      ),
     });
   }
 
@@ -282,7 +292,7 @@ class BackupService {
     try {
       const data = structuredClone(flashcards.data);
       await this.resolveMedia(data, mediaArchive, results.warnings);
-      TableBackup.remapColumns(data, this.constructor.userReferenceColumns, userIdMap);
+      DesignImport.remapColumns(data, this.constructor.userReferenceColumns, userIdMap);
       step = await this.database.withTransaction(async (client) => {
         const attempt = { imported: {}, warnings: [] };
         await this.tables.importTables(client, data, attempt);
