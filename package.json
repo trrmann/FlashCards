@@ -45,7 +45,8 @@
     "test:mfa": "src/scripts/sh/local-db.sh run node src/scripts/js/modules/tests/mfa-sign-in-test.mjs",
     "test:backup-token": "src/scripts/sh/local-db.sh run node src/scripts/js/modules/tests/backup-token-test.mjs",
     "render:env": "render-env",
-    "render:setup": "render-env"
+    "render:setup": "render-env",
+    "test:catalog-parity": "node --test src/scripts/js/modules/tests/catalogParityTest.mjs"
   },
   "scarfSettings": {
     "enabled": false
