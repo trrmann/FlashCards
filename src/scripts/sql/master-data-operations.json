@@ -1,0 +1,1727 @@
+{
+  "project": "flashcards",
+  "schema": "flashcards",
+  "dialects": ["pg"],
+  "operations": [],
+  "design": {
+    "name": "flashcards",
+    "tables": [
+      {
+        "name": "difficulty_history",
+        "version": "1.0.0",
+        "columns": [
+          {
+            "name": "id",
+            "type": {
+              "kind": "integer",
+              "length": 4
+            },
+            "nullable": false
+          },
+          {
+            "name": "flashcard_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false
+          },
+          {
+            "name": "old_score",
+            "type": {
+              "kind": "decimal",
+              "precision": 3,
+              "scale": 2
+            },
+            "nullable": true
+          },
+          {
+            "name": "new_score",
+            "type": {
+              "kind": "decimal",
+              "precision": 3,
+              "scale": 2
+            },
+            "nullable": true
+          },
+          {
+            "name": "calculation_basis",
+            "type": {
+              "kind": "text",
+              "length": 255
+            },
+            "nullable": true
+          },
+          {
+            "name": "sample_size",
+            "type": {
+              "kind": "integer",
+              "length": 4
+            },
+            "nullable": true
+          },
+          {
+            "name": "success_rate",
+            "type": {
+              "kind": "decimal",
+              "precision": 5,
+              "scale": 2
+            },
+            "nullable": true
+          },
+          {
+            "name": "created_at",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true,
+            "default": {
+              "generated": "now"
+            }
+          }
+        ],
+        "primaryKey": {
+          "name": "difficulty_history_pkey",
+          "columns": ["id"]
+        },
+        "foreignKeys": [
+          {
+            "name": "difficulty_history_flashcard_id_fkey",
+            "columns": ["flashcard_id"],
+            "table": "flashcards",
+            "referenced": ["flashcard_id"],
+            "onDelete": "cascade",
+            "onUpdate": "restrict"
+          }
+        ],
+        "uniques": [],
+        "checks": [],
+        "indexes": [
+          {
+            "name": "idx_difficulty_history",
+            "columns": ["flashcard_id", "created_at"]
+          }
+        ]
+      },
+      {
+        "name": "flashcard_leitner_progress",
+        "version": "1.0.0",
+        "columns": [
+          {
+            "name": "id",
+            "type": {
+              "kind": "integer",
+              "length": 4
+            },
+            "nullable": false
+          },
+          {
+            "name": "flashcard_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false
+          },
+          {
+            "name": "user_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false
+          },
+          {
+            "name": "current_box",
+            "type": {
+              "kind": "integer",
+              "length": 4
+            },
+            "nullable": false,
+            "default": {
+              "literal": 1
+            }
+          },
+          {
+            "name": "last_reviewed",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true
+          },
+          {
+            "name": "next_review",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true,
+            "default": {
+              "generated": "now"
+            }
+          },
+          {
+            "name": "times_correct",
+            "type": {
+              "kind": "integer",
+              "length": 4
+            },
+            "nullable": true,
+            "default": {
+              "literal": 0
+            }
+          },
+          {
+            "name": "times_incorrect",
+            "type": {
+              "kind": "integer",
+              "length": 4
+            },
+            "nullable": true,
+            "default": {
+              "literal": 0
+            }
+          },
+          {
+            "name": "none_of_above_count",
+            "type": {
+              "kind": "integer",
+              "length": 4
+            },
+            "nullable": true,
+            "default": {
+              "literal": 0
+            }
+          },
+          {
+            "name": "session_streak",
+            "type": {
+              "kind": "integer",
+              "length": 4
+            },
+            "nullable": true,
+            "default": {
+              "literal": 0
+            }
+          },
+          {
+            "name": "created_at",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true,
+            "default": {
+              "generated": "now"
+            }
+          },
+          {
+            "name": "updated_at",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true,
+            "default": {
+              "generated": "now"
+            }
+          }
+        ],
+        "primaryKey": {
+          "name": "flashcard_leitner_progress_pkey",
+          "columns": ["id"]
+        },
+        "foreignKeys": [
+          {
+            "name": "flashcard_leitner_progress_flashcard_id_fkey",
+            "columns": ["flashcard_id"],
+            "table": "flashcards",
+            "referenced": ["flashcard_id"],
+            "onDelete": "cascade",
+            "onUpdate": "restrict"
+          }
+        ],
+        "uniques": [
+          {
+            "name": "flashcard_leitner_progress_flashcard_id_user_id_key",
+            "columns": ["flashcard_id", "user_id"]
+          }
+        ],
+        "checks": [
+          {
+            "name": "flashcard_leitner_progress_current_box_check",
+            "expression": "current_box IN (1, 2, 3)"
+          }
+        ],
+        "indexes": []
+      },
+      {
+        "name": "flashcard_options",
+        "version": "1.0.0",
+        "columns": [
+          {
+            "name": "option_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false,
+            "default": {
+              "generated": "uuid"
+            }
+          },
+          {
+            "name": "flashcard_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false
+          },
+          {
+            "name": "option_text",
+            "type": {
+              "kind": "text"
+            },
+            "nullable": false
+          },
+          {
+            "name": "is_correct",
+            "type": {
+              "kind": "boolean"
+            },
+            "nullable": false,
+            "default": {
+              "literal": false
+            }
+          },
+          {
+            "name": "sort_order",
+            "type": {
+              "kind": "integer",
+              "length": 4
+            },
+            "nullable": false,
+            "default": {
+              "literal": 0
+            }
+          },
+          {
+            "name": "created_at",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true,
+            "default": {
+              "generated": "now"
+            }
+          },
+          {
+            "name": "option_form",
+            "type": {
+              "kind": "text",
+              "length": 10
+            },
+            "nullable": false,
+            "default": {
+              "literal": "text"
+            }
+          },
+          {
+            "name": "option_media_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": true
+          }
+        ],
+        "primaryKey": {
+          "name": "flashcard_options_pkey",
+          "columns": ["option_id"]
+        },
+        "foreignKeys": [
+          {
+            "name": "flashcard_options_flashcard_id_fkey",
+            "columns": ["flashcard_id"],
+            "table": "flashcards",
+            "referenced": ["flashcard_id"],
+            "onDelete": "cascade",
+            "onUpdate": "restrict"
+          },
+          {
+            "name": "flashcard_options_option_media_id_fkey",
+            "columns": ["option_media_id"],
+            "table": "media",
+            "referenced": ["media_id"],
+            "onDelete": "set-null",
+            "onUpdate": "restrict"
+          }
+        ],
+        "uniques": [],
+        "checks": [],
+        "indexes": [
+          {
+            "name": "idx_flashcard_options_card",
+            "columns": ["flashcard_id", "sort_order"]
+          }
+        ]
+      },
+      {
+        "name": "flashcard_shares",
+        "version": "1.0.0",
+        "columns": [
+          {
+            "name": "share_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false,
+            "default": {
+              "generated": "uuid"
+            }
+          },
+          {
+            "name": "owner_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false
+          },
+          {
+            "name": "recipient_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false
+          },
+          {
+            "name": "flashcard_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false
+          },
+          {
+            "name": "status",
+            "type": {
+              "kind": "text",
+              "length": 20
+            },
+            "nullable": false,
+            "default": {
+              "literal": "pending"
+            }
+          },
+          {
+            "name": "recipient_status",
+            "type": {
+              "kind": "text",
+              "length": 20
+            },
+            "nullable": false,
+            "default": {
+              "literal": "pending"
+            }
+          },
+          {
+            "name": "shared_at",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": false,
+            "default": {
+              "generated": "now"
+            }
+          },
+          {
+            "name": "accepted_at",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true
+          },
+          {
+            "name": "rejected_at",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true
+          },
+          {
+            "name": "revoked_at",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true
+          }
+        ],
+        "primaryKey": {
+          "name": "flashcard_shares_pkey",
+          "columns": ["share_id"]
+        },
+        "foreignKeys": [
+          {
+            "name": "flashcard_shares_flashcard_id_fkey",
+            "columns": ["flashcard_id"],
+            "table": "flashcards",
+            "referenced": ["flashcard_id"],
+            "onDelete": "cascade",
+            "onUpdate": "restrict"
+          }
+        ],
+        "uniques": [
+          {
+            "name": "flashcard_shares_owner_id_recipient_id_flashcard_id_key",
+            "columns": ["owner_id", "recipient_id", "flashcard_id"]
+          }
+        ],
+        "checks": [],
+        "indexes": []
+      },
+      {
+        "name": "flashcards",
+        "version": "1.0.0",
+        "columns": [
+          {
+            "name": "flashcard_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false,
+            "default": {
+              "generated": "uuid"
+            }
+          },
+          {
+            "name": "user_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false
+          },
+          {
+            "name": "question",
+            "type": {
+              "kind": "text"
+            },
+            "nullable": false
+          },
+          {
+            "name": "answer",
+            "type": {
+              "kind": "text"
+            },
+            "nullable": false
+          },
+          {
+            "name": "category",
+            "type": {
+              "kind": "text",
+              "length": 100
+            },
+            "nullable": true
+          },
+          {
+            "name": "difficulty",
+            "type": {
+              "kind": "integer",
+              "length": 4
+            },
+            "nullable": true
+          },
+          {
+            "name": "class",
+            "type": {
+              "kind": "text",
+              "length": 255
+            },
+            "nullable": true
+          },
+          {
+            "name": "lesson",
+            "type": {
+              "kind": "text",
+              "length": 255
+            },
+            "nullable": true
+          },
+          {
+            "name": "lesson_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": true
+          },
+          {
+            "name": "is_public",
+            "type": {
+              "kind": "boolean"
+            },
+            "nullable": true,
+            "default": {
+              "literal": false
+            }
+          },
+          {
+            "name": "is_private",
+            "type": {
+              "kind": "boolean"
+            },
+            "nullable": false,
+            "default": {
+              "literal": true
+            }
+          },
+          {
+            "name": "created_by",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": true
+          },
+          {
+            "name": "difficulty_score",
+            "type": {
+              "kind": "decimal",
+              "precision": 3,
+              "scale": 2
+            },
+            "nullable": true,
+            "default": {
+              "literal": 3
+            }
+          },
+          {
+            "name": "last_difficulty_update",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true,
+            "default": {
+              "generated": "now"
+            }
+          },
+          {
+            "name": "difficulty_calc_base",
+            "type": {
+              "kind": "text",
+              "length": 10
+            },
+            "nullable": true,
+            "default": {
+              "literal": "individual"
+            }
+          },
+          {
+            "name": "created_at",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true,
+            "default": {
+              "generated": "now"
+            }
+          },
+          {
+            "name": "updated_at",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true,
+            "default": {
+              "generated": "now"
+            }
+          },
+          {
+            "name": "lang",
+            "type": {
+              "kind": "text",
+              "length": 16
+            },
+            "nullable": false,
+            "default": {
+              "literal": "en-US"
+            }
+          },
+          {
+            "name": "answer_lang",
+            "type": {
+              "kind": "text",
+              "length": 16
+            },
+            "nullable": true
+          },
+          {
+            "name": "answer_mode",
+            "type": {
+              "kind": "text",
+              "length": 10
+            },
+            "nullable": false,
+            "default": {
+              "literal": "choice"
+            }
+          },
+          {
+            "name": "question_form",
+            "type": {
+              "kind": "text",
+              "length": 10
+            },
+            "nullable": false,
+            "default": {
+              "literal": "text"
+            }
+          },
+          {
+            "name": "answer_form",
+            "type": {
+              "kind": "text",
+              "length": 10
+            },
+            "nullable": false,
+            "default": {
+              "literal": "text"
+            }
+          },
+          {
+            "name": "question_media_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": true
+          },
+          {
+            "name": "answer_media_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": true
+          },
+          {
+            "name": "question_type",
+            "type": {
+              "kind": "text",
+              "length": 20
+            },
+            "nullable": false,
+            "default": {
+              "literal": "standard"
+            }
+          }
+        ],
+        "primaryKey": {
+          "name": "flashcards_pkey",
+          "columns": ["flashcard_id"]
+        },
+        "foreignKeys": [
+          {
+            "name": "flashcards_lesson_id_fkey",
+            "columns": ["lesson_id"],
+            "table": "lessons",
+            "referenced": ["lesson_id"],
+            "onDelete": "set-null",
+            "onUpdate": "restrict"
+          },
+          {
+            "name": "flashcards_question_media_id_fkey",
+            "columns": ["question_media_id"],
+            "table": "media",
+            "referenced": ["media_id"],
+            "onDelete": "set-null",
+            "onUpdate": "restrict"
+          },
+          {
+            "name": "flashcards_answer_media_id_fkey",
+            "columns": ["answer_media_id"],
+            "table": "media",
+            "referenced": ["media_id"],
+            "onDelete": "set-null",
+            "onUpdate": "restrict"
+          }
+        ],
+        "uniques": [],
+        "checks": [
+          {
+            "name": "flashcards_difficulty_check",
+            "expression": "difficulty >= 1 AND difficulty <= 5"
+          },
+          {
+            "name": "flashcards_difficulty_score_check",
+            "expression": "difficulty_score >= 1.0 AND difficulty_score <= 5.0"
+          },
+          {
+            "name": "flashcards_difficulty_calc_base_check",
+            "expression": "difficulty_calc_base IN ('individual', 'shared')"
+          }
+        ],
+        "indexes": [
+          {
+            "name": "idx_flashcards_user_id",
+            "columns": ["user_id"]
+          },
+          {
+            "name": "idx_flashcards_category",
+            "columns": ["category", "user_id"]
+          }
+        ]
+      },
+      {
+        "name": "import_export_logs",
+        "version": "1.0.0",
+        "columns": [
+          {
+            "name": "log_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false,
+            "default": {
+              "generated": "uuid"
+            }
+          },
+          {
+            "name": "user_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": true
+          },
+          {
+            "name": "action",
+            "type": {
+              "kind": "text",
+              "length": 50
+            },
+            "nullable": false
+          },
+          {
+            "name": "file_name",
+            "type": {
+              "kind": "text",
+              "length": 255
+            },
+            "nullable": true
+          },
+          {
+            "name": "cards_processed",
+            "type": {
+              "kind": "integer",
+              "length": 4
+            },
+            "nullable": true,
+            "default": {
+              "literal": 0
+            }
+          },
+          {
+            "name": "status",
+            "type": {
+              "kind": "text",
+              "length": 50
+            },
+            "nullable": false,
+            "default": {
+              "literal": "pending"
+            }
+          },
+          {
+            "name": "error_message",
+            "type": {
+              "kind": "text"
+            },
+            "nullable": true
+          },
+          {
+            "name": "created_at",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true,
+            "default": {
+              "generated": "now"
+            }
+          },
+          {
+            "name": "updated_at",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true,
+            "default": {
+              "generated": "now"
+            }
+          },
+          {
+            "name": "service_account",
+            "type": {
+              "kind": "text",
+              "length": 160
+            },
+            "nullable": true
+          }
+        ],
+        "primaryKey": {
+          "name": "import_export_logs_pkey",
+          "columns": ["log_id"]
+        },
+        "foreignKeys": [],
+        "uniques": [],
+        "checks": [
+          {
+            "name": "import_export_logs_action_check",
+            "expression": "action IN ('IMPORT', 'EXPORT')"
+          },
+          {
+            "name": "import_export_logs_status_check",
+            "expression": "status IN ('pending', 'completed', 'failed')"
+          }
+        ],
+        "indexes": [
+          {
+            "name": "idx_import_export_logs_user_id",
+            "columns": ["user_id", "created_at"],
+            "descending": ["created_at"]
+          }
+        ]
+      },
+      {
+        "name": "leitner_boxes",
+        "version": "1.0.0",
+        "columns": [
+          {
+            "name": "box_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false,
+            "default": {
+              "generated": "uuid"
+            }
+          },
+          {
+            "name": "user_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false
+          },
+          {
+            "name": "card_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false
+          },
+          {
+            "name": "box_number",
+            "type": {
+              "kind": "integer",
+              "length": 4
+            },
+            "nullable": false
+          },
+          {
+            "name": "review_count",
+            "type": {
+              "kind": "integer",
+              "length": 4
+            },
+            "nullable": true,
+            "default": {
+              "literal": 0
+            }
+          },
+          {
+            "name": "correct_count",
+            "type": {
+              "kind": "integer",
+              "length": 4
+            },
+            "nullable": true,
+            "default": {
+              "literal": 0
+            }
+          },
+          {
+            "name": "last_reviewed",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true
+          },
+          {
+            "name": "next_review",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true
+          },
+          {
+            "name": "created_at",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true,
+            "default": {
+              "generated": "now"
+            }
+          },
+          {
+            "name": "updated_at",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true,
+            "default": {
+              "generated": "now"
+            }
+          }
+        ],
+        "primaryKey": {
+          "name": "leitner_boxes_pkey",
+          "columns": ["box_id"]
+        },
+        "foreignKeys": [
+          {
+            "name": "leitner_boxes_card_id_fkey",
+            "columns": ["card_id"],
+            "table": "flashcards",
+            "referenced": ["flashcard_id"],
+            "onDelete": "cascade",
+            "onUpdate": "restrict"
+          }
+        ],
+        "uniques": [
+          {
+            "name": "leitner_boxes_user_id_card_id_key",
+            "columns": ["user_id", "card_id"]
+          }
+        ],
+        "checks": [
+          {
+            "name": "leitner_boxes_box_number_check",
+            "expression": "box_number >= 1 AND box_number <= 3"
+          }
+        ],
+        "indexes": [
+          {
+            "name": "idx_leitner_boxes_user_id",
+            "columns": ["user_id"]
+          },
+          {
+            "name": "idx_leitner_boxes_box_number",
+            "columns": ["user_id", "box_number"]
+          },
+          {
+            "name": "idx_leitner_boxes_next_review",
+            "columns": ["user_id", "next_review"]
+          }
+        ]
+      },
+      {
+        "name": "lessons",
+        "version": "1.0.0",
+        "columns": [
+          {
+            "name": "lesson_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false,
+            "default": {
+              "generated": "uuid"
+            }
+          },
+          {
+            "name": "user_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false
+          },
+          {
+            "name": "name",
+            "type": {
+              "kind": "text",
+              "length": 255
+            },
+            "nullable": false
+          },
+          {
+            "name": "description",
+            "type": {
+              "kind": "text"
+            },
+            "nullable": true
+          },
+          {
+            "name": "created_at",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true,
+            "default": {
+              "generated": "now"
+            }
+          },
+          {
+            "name": "updated_at",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true,
+            "default": {
+              "generated": "now"
+            }
+          }
+        ],
+        "primaryKey": {
+          "name": "lessons_pkey",
+          "columns": ["lesson_id"]
+        },
+        "foreignKeys": [],
+        "uniques": [],
+        "checks": [],
+        "indexes": [
+          {
+            "name": "idx_lessons_user_id",
+            "columns": ["user_id"]
+          },
+          {
+            "name": "idx_lessons_name",
+            "columns": ["user_id", "name"]
+          }
+        ]
+      },
+      {
+        "name": "media",
+        "version": "1.0.0",
+        "columns": [
+          {
+            "name": "media_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false,
+            "default": {
+              "generated": "uuid"
+            }
+          },
+          {
+            "name": "user_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false
+          },
+          {
+            "name": "kind",
+            "type": {
+              "kind": "text",
+              "length": 10
+            },
+            "nullable": false
+          },
+          {
+            "name": "data",
+            "type": {
+              "kind": "text"
+            },
+            "nullable": false
+          },
+          {
+            "name": "created_at",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true,
+            "default": {
+              "generated": "now"
+            }
+          }
+        ],
+        "primaryKey": {
+          "name": "media_pkey",
+          "columns": ["media_id"]
+        },
+        "foreignKeys": [],
+        "uniques": [],
+        "checks": [
+          {
+            "name": "media_kind_check",
+            "expression": "kind IN ('image', 'audio')"
+          }
+        ],
+        "indexes": [
+          {
+            "name": "idx_media_user",
+            "columns": ["user_id"]
+          }
+        ]
+      },
+      {
+        "name": "practice_history",
+        "version": "1.0.0",
+        "columns": [
+          {
+            "name": "id",
+            "type": {
+              "kind": "integer",
+              "length": 4
+            },
+            "nullable": false
+          },
+          {
+            "name": "flashcard_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false
+          },
+          {
+            "name": "user_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false
+          },
+          {
+            "name": "leitner_box",
+            "type": {
+              "kind": "integer",
+              "length": 4
+            },
+            "nullable": false
+          },
+          {
+            "name": "correct",
+            "type": {
+              "kind": "boolean"
+            },
+            "nullable": false
+          },
+          {
+            "name": "response_time_ms",
+            "type": {
+              "kind": "integer",
+              "length": 4
+            },
+            "nullable": true
+          },
+          {
+            "name": "class",
+            "type": {
+              "kind": "text",
+              "length": 255
+            },
+            "nullable": true
+          },
+          {
+            "name": "lesson",
+            "type": {
+              "kind": "text",
+              "length": 255
+            },
+            "nullable": true
+          },
+          {
+            "name": "category",
+            "type": {
+              "kind": "text",
+              "length": 255
+            },
+            "nullable": true
+          },
+          {
+            "name": "created_at",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true,
+            "default": {
+              "generated": "now"
+            }
+          }
+        ],
+        "primaryKey": {
+          "name": "practice_history_pkey",
+          "columns": ["id"]
+        },
+        "foreignKeys": [
+          {
+            "name": "practice_history_flashcard_id_fkey",
+            "columns": ["flashcard_id"],
+            "table": "flashcards",
+            "referenced": ["flashcard_id"],
+            "onDelete": "cascade",
+            "onUpdate": "restrict"
+          }
+        ],
+        "uniques": [],
+        "checks": [
+          {
+            "name": "practice_history_leitner_box_check",
+            "expression": "leitner_box IN (1, 2, 3)"
+          }
+        ],
+        "indexes": []
+      },
+      {
+        "name": "public_card_removals",
+        "version": "1.0.0",
+        "columns": [
+          {
+            "name": "user_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false
+          },
+          {
+            "name": "flashcard_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false
+          },
+          {
+            "name": "created_at",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true,
+            "default": {
+              "generated": "now"
+            }
+          }
+        ],
+        "primaryKey": {
+          "name": "public_card_removals_pkey",
+          "columns": ["user_id", "flashcard_id"]
+        },
+        "foreignKeys": [
+          {
+            "name": "public_card_removals_flashcard_id_fkey",
+            "columns": ["flashcard_id"],
+            "table": "flashcards",
+            "referenced": ["flashcard_id"],
+            "onDelete": "cascade",
+            "onUpdate": "restrict"
+          }
+        ],
+        "uniques": [],
+        "checks": [],
+        "indexes": []
+      },
+      {
+        "name": "quiz_questions",
+        "version": "1.0.0",
+        "columns": [
+          {
+            "name": "quiz_question_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false,
+            "default": {
+              "generated": "uuid"
+            }
+          },
+          {
+            "name": "quiz_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false
+          },
+          {
+            "name": "card_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false
+          },
+          {
+            "name": "order_index",
+            "type": {
+              "kind": "integer",
+              "length": 4
+            },
+            "nullable": false
+          },
+          {
+            "name": "created_at",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true,
+            "default": {
+              "generated": "now"
+            }
+          }
+        ],
+        "primaryKey": {
+          "name": "quiz_questions_pkey",
+          "columns": ["quiz_question_id"]
+        },
+        "foreignKeys": [
+          {
+            "name": "quiz_questions_quiz_id_fkey",
+            "columns": ["quiz_id"],
+            "table": "quizzes",
+            "referenced": ["quiz_id"],
+            "onDelete": "cascade",
+            "onUpdate": "restrict"
+          },
+          {
+            "name": "quiz_questions_card_id_fkey",
+            "columns": ["card_id"],
+            "table": "flashcards",
+            "referenced": ["flashcard_id"],
+            "onDelete": "cascade",
+            "onUpdate": "restrict"
+          }
+        ],
+        "uniques": [],
+        "checks": [],
+        "indexes": [
+          {
+            "name": "idx_quiz_questions_quiz_id",
+            "columns": ["quiz_id", "order_index"]
+          },
+          {
+            "name": "idx_quiz_questions_card_id",
+            "columns": ["card_id"]
+          }
+        ]
+      },
+      {
+        "name": "quiz_results",
+        "version": "1.0.0",
+        "columns": [
+          {
+            "name": "result_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false,
+            "default": {
+              "generated": "uuid"
+            }
+          },
+          {
+            "name": "user_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false
+          },
+          {
+            "name": "quiz_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false
+          },
+          {
+            "name": "score",
+            "type": {
+              "kind": "integer",
+              "length": 4
+            },
+            "nullable": false
+          },
+          {
+            "name": "total_questions",
+            "type": {
+              "kind": "integer",
+              "length": 4
+            },
+            "nullable": false
+          },
+          {
+            "name": "correct_answers",
+            "type": {
+              "kind": "integer",
+              "length": 4
+            },
+            "nullable": false
+          },
+          {
+            "name": "taken_at",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true,
+            "default": {
+              "generated": "now"
+            }
+          },
+          {
+            "name": "created_at",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true,
+            "default": {
+              "generated": "now"
+            }
+          }
+        ],
+        "primaryKey": {
+          "name": "quiz_results_pkey",
+          "columns": ["result_id"]
+        },
+        "foreignKeys": [
+          {
+            "name": "quiz_results_quiz_id_fkey",
+            "columns": ["quiz_id"],
+            "table": "quizzes",
+            "referenced": ["quiz_id"],
+            "onDelete": "cascade",
+            "onUpdate": "restrict"
+          }
+        ],
+        "uniques": [],
+        "checks": [
+          {
+            "name": "quiz_results_score_check",
+            "expression": "score >= 0 AND score <= 100"
+          }
+        ],
+        "indexes": [
+          {
+            "name": "idx_quiz_results_user_id",
+            "columns": ["user_id"]
+          },
+          {
+            "name": "idx_quiz_results_quiz_id",
+            "columns": ["quiz_id"]
+          },
+          {
+            "name": "idx_quiz_results_taken_at",
+            "columns": ["user_id", "taken_at"],
+            "descending": ["taken_at"]
+          }
+        ]
+      },
+      {
+        "name": "quizzes",
+        "version": "1.0.0",
+        "columns": [
+          {
+            "name": "quiz_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false,
+            "default": {
+              "generated": "uuid"
+            }
+          },
+          {
+            "name": "user_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false
+          },
+          {
+            "name": "name",
+            "type": {
+              "kind": "text",
+              "length": 255
+            },
+            "nullable": false
+          },
+          {
+            "name": "description",
+            "type": {
+              "kind": "text"
+            },
+            "nullable": true
+          },
+          {
+            "name": "created_at",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true,
+            "default": {
+              "generated": "now"
+            }
+          },
+          {
+            "name": "updated_at",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true,
+            "default": {
+              "generated": "now"
+            }
+          }
+        ],
+        "primaryKey": {
+          "name": "quizzes_pkey",
+          "columns": ["quiz_id"]
+        },
+        "foreignKeys": [],
+        "uniques": [],
+        "checks": [],
+        "indexes": [
+          {
+            "name": "idx_quizzes_user_id",
+            "columns": ["user_id"]
+          }
+        ]
+      },
+      {
+        "name": "session_card_attempts",
+        "version": "1.0.0",
+        "columns": [
+          {
+            "name": "id",
+            "type": {
+              "kind": "integer",
+              "length": 4
+            },
+            "nullable": false
+          },
+          {
+            "name": "flashcard_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false
+          },
+          {
+            "name": "user_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false
+          },
+          {
+            "name": "session_start_time",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": false
+          },
+          {
+            "name": "attempt_number",
+            "type": {
+              "kind": "integer",
+              "length": 4
+            },
+            "nullable": false
+          },
+          {
+            "name": "was_correct",
+            "type": {
+              "kind": "boolean"
+            },
+            "nullable": false
+          },
+          {
+            "name": "response_time_ms",
+            "type": {
+              "kind": "integer",
+              "length": 4
+            },
+            "nullable": true
+          },
+          {
+            "name": "created_at",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": true,
+            "default": {
+              "generated": "now"
+            }
+          }
+        ],
+        "primaryKey": {
+          "name": "session_card_attempts_pkey",
+          "columns": ["id"]
+        },
+        "foreignKeys": [
+          {
+            "name": "session_card_attempts_flashcard_id_fkey",
+            "columns": ["flashcard_id"],
+            "table": "flashcards",
+            "referenced": ["flashcard_id"],
+            "onDelete": "cascade",
+            "onUpdate": "restrict"
+          }
+        ],
+        "uniques": [],
+        "checks": [
+          {
+            "name": "session_card_attempts_attempt_number_check",
+            "expression": "attempt_number >= 1"
+          }
+        ],
+        "indexes": [
+          {
+            "name": "idx_session_card",
+            "columns": ["user_id", "flashcard_id", "session_start_time"]
+          }
+        ]
+      },
+      {
+        "name": "user_settings",
+        "version": "1.0.0",
+        "columns": [
+          {
+            "name": "user_id",
+            "type": {
+              "kind": "uuid"
+            },
+            "nullable": false
+          },
+          {
+            "name": "last_page_visited",
+            "type": {
+              "kind": "text",
+              "length": 255
+            },
+            "nullable": false,
+            "default": {
+              "literal": "/"
+            }
+          },
+          {
+            "name": "storage_max_bytes",
+            "type": {
+              "kind": "integer",
+              "length": 8
+            },
+            "nullable": false,
+            "default": {
+              "literal": 26214400
+            }
+          },
+          {
+            "name": "updated_at",
+            "type": {
+              "kind": "timestamp"
+            },
+            "nullable": false,
+            "default": {
+              "generated": "now"
+            }
+          }
+        ],
+        "primaryKey": {
+          "name": "user_settings_pkey",
+          "columns": ["user_id"]
+        },
+        "foreignKeys": [],
+        "uniques": [],
+        "checks": [],
+        "indexes": []
+      }
+    ],
+    "views": [],
+    "sequences": [],
+    "procedures": [],
+    "functions": [],
+    "triggers": []
+  }
+}
