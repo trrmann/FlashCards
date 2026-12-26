@@ -46,7 +46,8 @@
     "test:backup-token": "src/scripts/sh/local-db.sh run node src/scripts/js/modules/tests/backup-token-test.mjs",
     "render:env": "render-env",
     "render:setup": "render-env",
-    "test:catalog-parity": "node --test src/scripts/js/modules/tests/catalogParityTest.mjs"
+    "test:catalog-parity": "node --test src/scripts/js/modules/tests/catalogParityTest.mjs",
+    "test:generated-ddl-parity": "src/scripts/sh/local-db.sh run node src/scripts/js/modules/tests/generated-ddl-parity-test.mjs"
   },
   "scarfSettings": {
     "enabled": false
