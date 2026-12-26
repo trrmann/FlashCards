@@ -43,6 +43,7 @@
     "test:own-login": "src/scripts/sh/local-db.sh run node src/scripts/js/modules/tests/own-login-test.mjs",
     "test:admin-page": "src/scripts/sh/local-db.sh run node src/scripts/js/modules/tests/admin-page-test.mjs",
     "test:mfa": "src/scripts/sh/local-db.sh run node src/scripts/js/modules/tests/mfa-sign-in-test.mjs",
+    "test:backup-part": "node --test --test-force-exit src/scripts/js/modules/tests/backupPartTest.mjs",
     "test:backup-token": "src/scripts/sh/local-db.sh run node src/scripts/js/modules/tests/backup-token-test.mjs",
     "render:env": "render-env",
     "render:setup": "render-env",

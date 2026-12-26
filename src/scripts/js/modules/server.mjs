@@ -42,6 +42,7 @@ import { UserEventConsumer } from './auth/userEventConsumer.mjs';
 import authRouter, { AuthRouter } from './routes/authRouter.mjs';
 import usersRouter from './routes/usersRouter.mjs';
 import adminRouter from './routes/adminRouter.mjs';
+import { BackupPartRouter } from './routes/backupPartRouter.mjs';
 import systemRouter from './routes/systemRouter.mjs';
 import navigationRouter from './routes/navigationRouter.mjs';
 import entriesRouter from './routes/entriesRouter.mjs';
@@ -437,6 +438,9 @@ export class Server {
 
     // Admin routes
     app.use('/api/admin', adminRouter);
+
+    // The backup part for the recovery service (task-421 step 4; 404 while FLASHCARDS_BACKUP_PART is off)
+    app.use('/v1/backup', new BackupPartRouter().router);
 
     // IAM: organizations, groups, group roles, platform admins, app access
     // A user deleted from the shared user-admin screen: handle the IAM's notice now (their
