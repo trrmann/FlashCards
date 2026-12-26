@@ -537,8 +537,13 @@ export class Server {
     }
     // With a working copy no session outlives an instance: end what the one before left, however it stopped.
     await this.identity.start({ endLeftovers: Boolean(this.workingCopy) });
-    await new Promise((resolve) => {
-      this.httpServer = this.app.listen(this.port, resolve);
+    // Express 5 passes a listen error (a port in use) to this callback: it must fail the start.
+    await new Promise((resolve, reject) => {
+      const server = this.app.listen(this.port, (error) => {
+        if (error) return reject(error);
+        this.httpServer = server;
+        return resolve();
+      });
     });
     console.log(`Server running in ${this.env} mode on port ${this.port} (starting)`);
     await this.prepare();
