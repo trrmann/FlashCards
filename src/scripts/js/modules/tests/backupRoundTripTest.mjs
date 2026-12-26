@@ -121,7 +121,7 @@ export class BackupRoundTripTest extends LocalTestCase {
     req.session.username = user.username;
     return req;
   }
-  static UNSEEDED_TABLES = ['rights', 'role_rights', 'lessons', 'leitner_boxes'];
+  static UNSEEDED_TABLES = ['rights', 'role_rights', 'lessons', 'leitner_boxes', 'devices'];
 
   /** Register through the IAM API; the first account registered is the platform admin, as initial setup does. */
   async register(username, fullName, isPublic = false) {
