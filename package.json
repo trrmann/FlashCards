@@ -1,6 +1,6 @@
 {
   "name": "FlashCards",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "",
   "homepage": "https://github.com/trrmann/FlashCards#readme",
   "bugs": {
@@ -63,10 +63,10 @@
     "express-session": "^1.19.0",
     "node-fetch": "^3.3.2",
     "pg": "^8.23.1",
-    "platform-framework": "github:trrmann/platform-framework#v0.65.0",
-    "platform-iam": "github:trrmann/platform-iam#v0.85.0",
-    "platform-master-data": "github:trrmann/platform-master-data#v0.112.0",
-    "platform-message-queue": "github:trrmann/platform-message-queue#v0.62.0",
+    "platform-framework": "github:trrmann/platform-framework#v0.67.0",
+    "platform-iam": "github:trrmann/platform-iam#v0.87.0",
+    "platform-master-data": "github:trrmann/platform-master-data#v0.115.0",
+    "platform-message-queue": "github:trrmann/platform-message-queue#v0.64.0",
     "swagger-ui-dist": "^5.36.0"
   },
   "devDependencies": {
