@@ -9,8 +9,8 @@ export class SessionModel extends TableModel {
   static DESIGN = new TableDesign({
     name: 'session',
     columns: [
-      { name: 'sid', type: LogicalType.text(), nullable: false },
-      { name: 'sess', type: LogicalType.json(), nullable: false },
+      { name: 'sid', type: LogicalType.varchar(), nullable: false },
+      { name: 'sess', type: LogicalType.jsonPlain(), nullable: false },
       { name: 'expire', type: LogicalType.timestamp(false), nullable: false },
     ],
     primaryKey: { name: 'session_pkey', columns: ['sid'] },

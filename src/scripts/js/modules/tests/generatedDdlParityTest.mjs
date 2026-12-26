@@ -47,31 +47,9 @@ export class GeneratedDdlParityTest extends LocalDatabaseTest {
   /**
    * Differences that block generated DDL for a table (table name to the parts that still differ, each with the
    * reason). A gap that closes fails the test until its entry is removed, so the list only shrinks; a new difference
-   * is pinned here with a reason.
+   * is pinned here with a reason. Empty with platform-master-data v0.110.0: every earlier gap is closed.
    */
-  static KNOWN_GAPS = Object.freeze({
-    flashcards: {
-      columns:
-        'difficulty_score: the file defaults to 3.00, the generator writes the number literal 3 (the stored default prints as 3.00 vs 3); same value, a spelling difference. Close it with a decimal-aware literal in the generator or a raw default in the design.',
-    },
-    flashcard_leitner_progress: {
-      columns:
-        'id is SERIAL (nextval default on an owned sequence); the design says identity, which generates GENERATED ALWAYS AS IDENTITY. Close it with default { sequence } (generator support exists in platform-master-data v0.104.0, not in the pinned v0.44.0).',
-    },
-    practice_history: {
-      columns: 'id: SERIAL against generated identity (as flashcard_leitner_progress).',
-    },
-    session_card_attempts: {
-      columns: 'id: SERIAL against generated identity (as flashcard_leitner_progress).',
-    },
-    difficulty_history: {
-      columns: 'id: SERIAL against generated identity (as flashcard_leitner_progress).',
-    },
-    session: {
-      columns:
-        'sid is VARCHAR (unbounded) and sess is JSON; the generator writes text and jsonb. LogicalType has no unbounded varchar and no plain json, so the design cannot say it; needs a generator/type option in platform-master-data.',
-    },
-  });
+  static KNOWN_GAPS = Object.freeze({});
 
   constructor() {
     super([new HandDatabase(), new GeneratedDatabase()]);
