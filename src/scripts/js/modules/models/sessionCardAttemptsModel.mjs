@@ -9,7 +9,12 @@ export class SessionCardAttemptsModel extends TableModel {
   static DESIGN = new TableDesign({
     name: 'session_card_attempts',
     columns: [
-      { name: 'id', type: LogicalType.integer(), nullable: false, identity: true },
+      {
+        name: 'id',
+        type: LogicalType.integer(),
+        nullable: false,
+        default: { sequence: 'session_card_attempts_id_seq' },
+      },
       { name: 'flashcard_id', type: LogicalType.uuid(), nullable: false },
       { name: 'user_id', type: LogicalType.uuid(), nullable: false },
       { name: 'session_start_time', type: LogicalType.timestamp(false), nullable: false },

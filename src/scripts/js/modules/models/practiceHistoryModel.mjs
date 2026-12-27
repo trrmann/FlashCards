@@ -10,7 +10,12 @@ export class PracticeHistoryModel extends TableModel {
   static DESIGN = new TableDesign({
     name: 'practice_history',
     columns: [
-      { name: 'id', type: LogicalType.integer(), nullable: false, identity: true },
+      {
+        name: 'id',
+        type: LogicalType.integer(),
+        nullable: false,
+        default: { sequence: 'practice_history_id_seq' },
+      },
       { name: 'flashcard_id', type: LogicalType.uuid(), nullable: false },
       { name: 'user_id', type: LogicalType.uuid(), nullable: false },
       { name: 'leitner_box', type: LogicalType.integer(), nullable: false },

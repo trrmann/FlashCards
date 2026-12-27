@@ -10,7 +10,12 @@ export class FlashcardLeitnerProgressModel extends TableModel {
   static DESIGN = new TableDesign({
     name: 'flashcard_leitner_progress',
     columns: [
-      { name: 'id', type: LogicalType.integer(), nullable: false, identity: true },
+      {
+        name: 'id',
+        type: LogicalType.integer(),
+        nullable: false,
+        default: { sequence: 'flashcard_leitner_progress_id_seq' },
+      },
       { name: 'flashcard_id', type: LogicalType.uuid(), nullable: false },
       { name: 'user_id', type: LogicalType.uuid(), nullable: false },
       {

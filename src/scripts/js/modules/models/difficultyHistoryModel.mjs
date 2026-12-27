@@ -9,7 +9,12 @@ export class DifficultyHistoryModel extends TableModel {
   static DESIGN = new TableDesign({
     name: 'difficulty_history',
     columns: [
-      { name: 'id', type: LogicalType.integer(), nullable: false, identity: true },
+      {
+        name: 'id',
+        type: LogicalType.integer(),
+        nullable: false,
+        default: { sequence: 'difficulty_history_id_seq' },
+      },
       { name: 'flashcard_id', type: LogicalType.uuid(), nullable: false },
       { name: 'old_score', type: LogicalType.decimal(3, 2) },
       { name: 'new_score', type: LogicalType.decimal(3, 2) },
