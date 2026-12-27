@@ -3,6 +3,7 @@
  * Endpoints for Leitner system practice mode
  */
 
+import { FlashCardsLog } from '../flashCardsLog.mjs';
 import { BaseRouter } from './baseRouter.mjs';
 import { practiceService } from '../auth/practiceService.mjs';
 
@@ -23,14 +24,14 @@ class PracticeRouter extends BaseRouter {
         }
 
         const userId = req.session.userId;
-        console.log(`[PRACTICE PAGE LOAD] User ID: ${userId}, User: ${req.session.user?.username}`);
+        FlashCardsLog.info(`[PRACTICE PAGE LOAD] User ID: ${userId}`);
 
         // Initialize any new flashcards for this user
         try {
           await practiceService.initializeAllCardsForUser(userId);
-          console.log(`[PRACTICE] Initialized cards for user ${userId}`);
+          FlashCardsLog.info(`[PRACTICE] Initialized cards for user ${userId}`);
         } catch (error) {
-          console.error('Error in initializeAllCardsForUser:', error.message);
+          FlashCardsLog.error('Error in initializeAllCardsForUser:', error.message);
           throw error;
         }
 
@@ -39,28 +40,28 @@ class PracticeRouter extends BaseRouter {
         try {
           stats = await practiceService.getProgressStats(userId);
         } catch (error) {
-          console.error('Error in getProgressStats:', error.message);
+          FlashCardsLog.error('Error in getProgressStats:', error.message);
           throw error;
         }
 
         try {
           schedule = await practiceService.getReviewSchedule(userId);
         } catch (error) {
-          console.error('Error in getReviewSchedule:', error.message);
+          FlashCardsLog.error('Error in getReviewSchedule:', error.message);
           throw error;
         }
 
         try {
           summary = await practiceService.getTodaysSummary(userId);
         } catch (error) {
-          console.error('Error in getTodaysSummary:', error.message);
+          FlashCardsLog.error('Error in getTodaysSummary:', error.message);
           throw error;
         }
 
         try {
           streak = await practiceService.getPracticeStreak(userId);
         } catch (error) {
-          console.error('Error in getPracticeStreak:', error.message);
+          FlashCardsLog.error('Error in getPracticeStreak:', error.message);
           throw error;
         }
 
@@ -75,7 +76,7 @@ class PracticeRouter extends BaseRouter {
           isLoggedIn: true,
         });
       } catch (error) {
-        console.error('Error loading practice page:', error.message, error.stack);
+        FlashCardsLog.error('Error loading practice page:', error.message, error.stack);
         res.status(500).json({ status: 'error', error: 'Failed to load practice page' });
       }
     });
@@ -99,7 +100,7 @@ class PracticeRouter extends BaseRouter {
           cards: dueCards,
         });
       } catch (error) {
-        console.error('Error fetching daily cards:', error);
+        FlashCardsLog.error('Error fetching daily cards:', error);
         res.status(500).json({ status: 'error', error: 'Failed to fetch cards' });
       }
     });
@@ -127,9 +128,8 @@ class PracticeRouter extends BaseRouter {
           category: req.query.category || null,
         };
 
-        console.log(
-          `[DEBUG] practice/next - User ID from session: ${userId}, Catch-up mode: ${catchUpMode}, Filters:`,
-          filters
+        FlashCardsLog.info(
+          `[DEBUG] practice/next - User ID from session: ${userId}, Catch-up mode: ${catchUpMode}`
         );
 
         // Initialize any new flashcards
@@ -139,27 +139,25 @@ class PracticeRouter extends BaseRouter {
         let nextCard;
         if (catchUpMode) {
           nextCard = await practiceService.getNextCatchUpCard(userId);
-          console.log(
-            `[DEBUG] practice/next (CATCH-UP) - Next card: ${nextCard ? nextCard.question.substring(0, 50) : 'null'}`
+          FlashCardsLog.info(
+            `[DEBUG] practice/next (CATCH-UP) - Next card: ${nextCard ? nextCard.id : 'null'}`
           );
         } else {
           // Pass filters to getDueCardsForToday
           const dueCards = await practiceService.getDueCardsForToday(userId, filters);
-          console.log(
+          FlashCardsLog.info(
             `[DEBUG] practice/next - Due cards found: ${dueCards.length}`,
-            dueCards.length > 0 ? `First card: ${dueCards[0].question.substring(0, 50)}` : 'none'
+            dueCards.length > 0 ? `First card: ${dueCards[0].id}` : 'none'
           );
           if (dueCards.length > 0) {
             const randomIndex = Math.floor(Math.random() * dueCards.length);
             nextCard = dueCards[randomIndex];
-            console.log(
-              `[DEBUG] practice/next - SELECTED CARD: "${nextCard.question}", Category: "${nextCard.category}", Class: "${nextCard.class}", Lesson: "${nextCard.lesson}"`
-            );
+            FlashCardsLog.info(`[DEBUG] practice/next - SELECTED CARD: ${nextCard.id}`);
           } else {
             nextCard = null;
           }
-          console.log(
-            `[DEBUG] practice/next - Next card: ${nextCard ? nextCard.question.substring(0, 50) : 'null'}`
+          FlashCardsLog.info(
+            `[DEBUG] practice/next - Next card: ${nextCard ? nextCard.id : 'null'}`
           );
         }
 
@@ -219,7 +217,7 @@ class PracticeRouter extends BaseRouter {
           showingNoneOfAbove: hasNoneOfAbove,
         });
       } catch (error) {
-        console.error('Error fetching next practice card:', error);
+        FlashCardsLog.error('Error fetching next practice card:', error);
         res.status(500).json({ status: 'error', error: 'Failed to fetch card' });
       }
     });
@@ -236,8 +234,7 @@ class PracticeRouter extends BaseRouter {
         }
 
         const userId = req.session.userId;
-        console.log('[ANSWER] req.body:', JSON.stringify(req.body));
-        console.log('[ANSWER] User ID:', userId);
+        FlashCardsLog.info('[ANSWER] User ID:', userId);
         const {
           flashcardId,
           selectedAnswer,
@@ -249,18 +246,15 @@ class PracticeRouter extends BaseRouter {
         } = req.body;
 
         if (!flashcardId || selectedAnswer === undefined || isCorrect === undefined) {
-          console.error('[ANSWER] Missing required fields');
+          FlashCardsLog.error('[ANSWER] Missing required fields');
           return res.status(400).json({
             status: 'error',
             error: 'Missing required fields: flashcardId, selectedAnswer, isCorrect',
           });
         }
 
-        console.log(
+        FlashCardsLog.info(
           `[ANSWER] Processing: flashcardId=${flashcardId}, isCorrect=${isCorrect}, sessionStartTime=${sessionStartTime}`
-        );
-        console.log(
-          `[ANSWER] Filter context: class=${filterClass}, lesson=${filterLesson}, category=${filterCategory}`
         );
 
         // Get the card to get the correct answer for feedback
@@ -287,7 +281,7 @@ class PracticeRouter extends BaseRouter {
         let result;
 
         if (sessionStartTime) {
-          console.log('[ANSWER] Using session-aware tracking');
+          FlashCardsLog.info('[ANSWER] Using session-aware tracking');
           const sessionDate = new Date(sessionStartTime);
           result = await practiceService.recordPracticeAttemptWithSession(
             userId,
@@ -297,13 +291,13 @@ class PracticeRouter extends BaseRouter {
             sessionDate,
             filterContext
           );
-          console.log('[ANSWER] Result:', {
+          FlashCardsLog.info('[ANSWER] Result:', {
             needsMoreAttempts: result.needsMoreAttempts,
             attemptNumber: result.attemptNumber,
           });
         } else {
           // Backward compatible: single attempt mode
-          console.log('[ANSWER] Using simple tracking (no session)');
+          FlashCardsLog.info('[ANSWER] Using simple tracking (no session)');
           const progress = await practiceService.recordPracticeAttempt(
             userId,
             flashcardId,
@@ -343,8 +337,8 @@ class PracticeRouter extends BaseRouter {
           },
         });
       } catch (error) {
-        console.error('Error recording practice attempt:', error.message);
-        console.error('Stack:', error.stack);
+        FlashCardsLog.error('Error recording practice attempt:', error.message);
+        FlashCardsLog.error('Stack:', error.stack);
         res
           .status(500)
           .json({ status: 'error', error: 'Failed to record answer', details: error.message });
@@ -366,7 +360,7 @@ class PracticeRouter extends BaseRouter {
 
         return res.status(200).json({ status: 'success', dashboard });
       } catch (error) {
-        console.error('Dashboard error:', error.message);
+        FlashCardsLog.error('Dashboard error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to load dashboard' });
       }
     });
@@ -391,13 +385,13 @@ class PracticeRouter extends BaseRouter {
           category: req.query.category || null,
         };
 
-        console.log(`[DEBUG] practice/stats - User ID: ${userId}, Filters:`, filters);
+        FlashCardsLog.info(`[DEBUG] practice/stats - User ID: ${userId}`);
 
         // Get stats with filters applied
         const stats = await practiceService.getProgressStats(userId, filters);
         const streak = await practiceService.getPracticeStreak(userId);
 
-        console.log(
+        FlashCardsLog.info(
           `[DEBUG] practice/stats - Stats returned: box1=${stats.box1}, box2=${stats.box2}, box3=${stats.box3}`
         );
 
@@ -407,7 +401,7 @@ class PracticeRouter extends BaseRouter {
           streak,
         });
       } catch (error) {
-        console.error('Error fetching practice stats:', error);
+        FlashCardsLog.error('Error fetching practice stats:', error);
         res.status(500).json({ status: 'error', error: 'Failed to fetch statistics' });
       }
     });
@@ -430,7 +424,7 @@ class PracticeRouter extends BaseRouter {
           schedule,
         });
       } catch (error) {
-        console.error('Error fetching schedule:', error);
+        FlashCardsLog.error('Error fetching schedule:', error);
         res.status(500).json({ status: 'error', error: 'Failed to fetch schedule' });
       }
     });
@@ -462,7 +456,7 @@ class PracticeRouter extends BaseRouter {
           summary,
         });
       } catch (error) {
-        console.error('Error fetching practice summary:', error);
+        FlashCardsLog.error('Error fetching practice summary:', error);
         res.status(500).json({ status: 'error', error: 'Failed to fetch summary' });
       }
     });
@@ -498,7 +492,7 @@ class PracticeRouter extends BaseRouter {
           data: result,
         });
       } catch (error) {
-        console.error('Error updating difficulty:', error);
+        FlashCardsLog.error('Error updating difficulty:', error);
         res.status(500).json({ status: 'error', error: 'Failed to update difficulty' });
       }
     });
@@ -532,7 +526,7 @@ class PracticeRouter extends BaseRouter {
           details: results.slice(0, 10), // Return first 10 updates in detail
         });
       } catch (error) {
-        console.error('Error in batch update:', error);
+        FlashCardsLog.error('Error in batch update:', error);
         res.status(500).json({ status: 'error', error: 'Failed to batch update' });
       }
     });
@@ -559,7 +553,7 @@ class PracticeRouter extends BaseRouter {
           data: stats,
         });
       } catch (error) {
-        console.error('Error fetching difficulty stats:', error);
+        FlashCardsLog.error('Error fetching difficulty stats:', error);
         res.status(500).json({ status: 'error', error: 'Failed to fetch statistics' });
       }
     });

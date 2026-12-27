@@ -1,3 +1,4 @@
+import { FlashCardsLog } from '../flashCardsLog.mjs';
 import { BaseRouter } from './baseRouter.mjs';
 import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
 import { FlashCardsStatements } from '../db/flashCardsStatements.mjs';
@@ -214,7 +215,7 @@ class QuizRouter extends BaseRouter {
           questions: await this.buildQuestionOptions(req.session.userId, selectedQuestions),
         });
       } catch (error) {
-        console.error('Start quiz error:', error.message);
+        FlashCardsLog.error('Start quiz error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to start quiz' });
       }
     });
@@ -278,7 +279,7 @@ class QuizRouter extends BaseRouter {
           percentage: `${result.score}%`,
         });
       } catch (error) {
-        console.error('Submit quiz error:', error.message);
+        FlashCardsLog.error('Submit quiz error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to submit quiz' });
       }
     });
@@ -303,7 +304,7 @@ class QuizRouter extends BaseRouter {
           quizzes: result.rows,
         });
       } catch (error) {
-        console.error('Get quiz history error:', error.message);
+        FlashCardsLog.error('Get quiz history error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to fetch quiz history' });
       }
     });
@@ -349,7 +350,7 @@ class QuizRouter extends BaseRouter {
           attempt_count: results.rows.length,
         });
       } catch (error) {
-        console.error('Get quiz results error:', error.message);
+        FlashCardsLog.error('Get quiz results error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to fetch quiz results' });
       }
     });
@@ -373,7 +374,7 @@ class QuizRouter extends BaseRouter {
           classes: result.rows.map((row) => row.class),
         });
       } catch (error) {
-        console.error('Get classes error:', error.message);
+        FlashCardsLog.error('Get classes error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to fetch classes' });
       }
     });
@@ -397,7 +398,7 @@ class QuizRouter extends BaseRouter {
           lessons: result.rows.map((row) => row.lesson),
         });
       } catch (error) {
-        console.error('Get lessons error:', error.message);
+        FlashCardsLog.error('Get lessons error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to fetch lessons' });
       }
     });
@@ -424,7 +425,7 @@ class QuizRouter extends BaseRouter {
           lessons: result.rows.map((row) => row.lesson),
         });
       } catch (error) {
-        console.error('Get lessons error:', error.message);
+        FlashCardsLog.error('Get lessons error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to fetch lessons' });
       }
     });
@@ -449,7 +450,7 @@ class QuizRouter extends BaseRouter {
           categories: result.rows.map((row) => row.category),
         });
       } catch (error) {
-        console.error('Get categories error:', error.message);
+        FlashCardsLog.error('Get categories error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to fetch categories' });
       }
     });

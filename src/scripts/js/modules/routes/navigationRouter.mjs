@@ -3,6 +3,7 @@
  * Handles page tracking and navigation history
  */
 
+import { FlashCardsLog } from '../flashCardsLog.mjs';
 import express from 'express';
 import { BaseRouter } from './baseRouter.mjs';
 import { userSettingsService } from '../auth/userSettingsService.mjs';
@@ -60,7 +61,7 @@ class NavigationRouter extends BaseRouter {
           page: normalizedPage,
         });
       } catch (error) {
-        console.error('Navigation tracking error:', error.message);
+        FlashCardsLog.error('Navigation tracking error:', error.message);
         return res.status(500).json({
           status: 'error',
           message: 'Failed to track page visit',
@@ -90,7 +91,7 @@ class NavigationRouter extends BaseRouter {
           lastPage,
         });
       } catch (error) {
-        console.error('Get last page error:', error.message);
+        FlashCardsLog.error('Get last page error:', error.message);
         return res.status(500).json({
           status: 'error',
           message: 'Failed to get last page',

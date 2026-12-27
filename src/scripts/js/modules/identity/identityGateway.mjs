@@ -8,6 +8,7 @@
  * send as is (IdentityGateway.respond). Methods that act as the signed-in user take `req`.
  */
 
+import { FlashCardsLog } from '../flashCardsLog.mjs';
 import express from 'express';
 import { DomainError } from 'platform-iam/domain';
 import { IamClientError, QueueTimeoutError, WebIdentity } from 'platform-iam/client';
@@ -76,7 +77,7 @@ export class IdentityGateway {
     if (answer) {
       return res.status(answer.status).json(answer.body);
     }
-    console.error(`${fallbackMessage}:`, error.message);
+    FlashCardsLog.error(`${fallbackMessage}:`, error.message);
     return res.status(500).json({ status: 'error', message: fallbackMessage });
   }
 

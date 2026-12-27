@@ -3,6 +3,7 @@
  * Handles user management by system administrators
  */
 
+import { FlashCardsLog } from '../flashCardsLog.mjs';
 import express from 'express';
 import { BaseRouter } from './baseRouter.mjs';
 import { userSettingsService } from '../auth/userSettingsService.mjs';
@@ -102,7 +103,7 @@ class AdminRouter extends BaseRouter {
         // The IAM's notice removes the user's FlashCards data; handle it now, not in 10 minutes.
         await req.app.locals.userEvents
           ?.pull()
-          .catch((error) => console.error('User data clean-up deferred:', error.message));
+          .catch((error) => FlashCardsLog.error('User data clean-up deferred:', error.message));
         return res.status(200).json({ status: 'success', message: 'User deleted successfully' });
       } catch (error) {
         return IdentityGateway.respond(res, error, 'Failed to delete user');
@@ -165,7 +166,7 @@ class AdminRouter extends BaseRouter {
             maxBytes: parseInt(result.storage_max_bytes),
           });
         } catch (error) {
-          console.error('Set storage limit error:', error.message);
+          FlashCardsLog.error('Set storage limit error:', error.message);
           return res.status(500).json({ status: 'error', message: 'Failed to set storage limit' });
         }
       }
@@ -246,7 +247,7 @@ class AdminRouter extends BaseRouter {
           backup,
         });
       } catch (error) {
-        console.error('Export error:', error.message);
+        FlashCardsLog.error('Export error:', error.message);
 
         await backupService.logImportExport(req, 'export', 0, 'failed', error.message);
 
@@ -268,7 +269,7 @@ class AdminRouter extends BaseRouter {
         const handled = await req.app.locals.userEvents.pull();
         return res.status(200).json({ status: 'success', handled });
       } catch (error) {
-        console.error('User event job error:', error.message);
+        FlashCardsLog.error('User event job error:', error.message);
         return res.status(500).json({ status: 'error', message: 'User event pull failed' });
       }
     });
@@ -311,7 +312,7 @@ class AdminRouter extends BaseRouter {
         );
         return res.status(200).send(JSON.stringify(backup, null, 2));
       } catch (error) {
-        console.error('Backup download error:', error.message);
+        FlashCardsLog.error('Backup download error:', error.message);
 
         await backupService.logImportExport(req, 'export', 0, 'failed', error.message);
 
@@ -342,7 +343,7 @@ class AdminRouter extends BaseRouter {
           );
           return res.status(200).send(archive);
         } catch (error) {
-          console.error('Backup media download error:', error.message);
+          FlashCardsLog.error('Backup media download error:', error.message);
           return res.status(500).json({
             status: 'error',
             message: 'Failed to download media archive',
@@ -381,7 +382,7 @@ class AdminRouter extends BaseRouter {
             results,
           });
         } catch (error) {
-          console.error('Import error:', error.message);
+          FlashCardsLog.error('Import error:', error.message);
 
           await backupService.logImportExport(req, 'import', 0, 'failed', error.message);
 
@@ -416,7 +417,7 @@ class AdminRouter extends BaseRouter {
           history,
         });
       } catch (error) {
-        console.error('Get history error:', error.message);
+        FlashCardsLog.error('Get history error:', error.message);
 
         return res.status(500).json({
           status: 'error',
@@ -453,7 +454,7 @@ class AdminRouter extends BaseRouter {
         // Reset the user's Leitner progress
         const result = await practiceService.resetUserLeitnerStats(userId);
 
-        console.log(
+        FlashCardsLog.info(
           `Admin ${req.session.userId} reset stats for user ${userId}: ${result.cardsReset} cards reset`
         );
 
@@ -464,7 +465,7 @@ class AdminRouter extends BaseRouter {
           userName: user.username,
         });
       } catch (error) {
-        console.error('Reset user stats error:', error.message);
+        FlashCardsLog.error('Reset user stats error:', error.message);
         return res.status(500).json({
           status: 'error',
           message: 'Failed to reset user statistics',

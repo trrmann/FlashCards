@@ -3,6 +3,7 @@
  * Handles flashcard CRUD and sharing
  */
 
+import { FlashCardsLog } from '../flashCardsLog.mjs';
 import express from 'express';
 import { BaseRouter } from './baseRouter.mjs';
 import { CardLabelChange } from '../domain/cardLabelChange.mjs';
@@ -73,7 +74,7 @@ class EntriesRouter extends BaseRouter {
       if (error.statusCode) {
         return EntriesRouter.refuse(res, error.statusCode, error.message);
       }
-      console.error('Delegation check error:', error.message);
+      FlashCardsLog.error('Delegation check error:', error.message);
       return EntriesRouter.refuse(res, 500, 'Failed to check the permission');
     }
     return next();
@@ -104,7 +105,7 @@ class EntriesRouter extends BaseRouter {
           if (error.statusCode === 400) {
             return res.status(400).json({ status: 'error', message: error.message });
           }
-          console.error('Relabel error:', error.message);
+          FlashCardsLog.error('Relabel error:', error.message);
           return res.status(500).json({ status: 'error', message: 'Failed to change the label' });
         }
       });
@@ -177,7 +178,7 @@ class EntriesRouter extends BaseRouter {
           flashcard,
         });
       } catch (error) {
-        console.error('Create entry error:', error.message);
+        FlashCardsLog.error('Create entry error:', error.message);
         if (error.statusCode === 400) {
           return res.status(400).json({ status: 'error', message: error.message });
         }
@@ -226,7 +227,7 @@ class EntriesRouter extends BaseRouter {
           entries: flashcards,
         });
       } catch (error) {
-        console.error('Get entries error:', error.message);
+        FlashCardsLog.error('Get entries error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to fetch entries' });
       }
     });
@@ -332,7 +333,7 @@ class EntriesRouter extends BaseRouter {
         );
         return res.status(200).send(JSON.stringify(exportData, null, 2));
       } catch (error) {
-        console.error('Export entries error:', error.message);
+        FlashCardsLog.error('Export entries error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to export entries' });
       }
     });
@@ -360,7 +361,7 @@ class EntriesRouter extends BaseRouter {
         );
         return res.status(200).send(archive);
       } catch (error) {
-        console.error('Export media error:', error.message);
+        FlashCardsLog.error('Export media error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to export media' });
       }
     });
@@ -558,7 +559,7 @@ class EntriesRouter extends BaseRouter {
           updatedEntries: updatedCards,
         });
       } catch (error) {
-        console.error('Import entries error:', error.message);
+        FlashCardsLog.error('Import entries error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to import entries' });
       }
     });
@@ -582,7 +583,7 @@ class EntriesRouter extends BaseRouter {
           overLimit: limit !== null && used > limit,
         });
       } catch (error) {
-        console.error('Storage usage error:', error.message);
+        FlashCardsLog.error('Storage usage error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to get storage usage' });
       }
     });
@@ -597,7 +598,7 @@ class EntriesRouter extends BaseRouter {
 
         return res.status(200).json({ status: 'success', count: cards.length, cards });
       } catch (error) {
-        console.error('Get public cards error:', error.message);
+        FlashCardsLog.error('Get public cards error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to fetch public cards' });
       }
     });
@@ -616,7 +617,7 @@ class EntriesRouter extends BaseRouter {
 
         return res.status(200).json({ status: 'success', count: cards.length, cards });
       } catch (error) {
-        console.error('Get removed public cards error:', error.message);
+        FlashCardsLog.error('Get removed public cards error:', error.message);
         return res
           .status(500)
           .json({ status: 'error', message: 'Failed to fetch removed public cards' });
@@ -652,7 +653,7 @@ class EntriesRouter extends BaseRouter {
           removed,
         });
       } catch (error) {
-        console.error('Batch remove public cards error:', error.message);
+        FlashCardsLog.error('Batch remove public cards error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to remove public cards' });
       }
     });
@@ -686,7 +687,7 @@ class EntriesRouter extends BaseRouter {
           restored,
         });
       } catch (error) {
-        console.error('Batch restore public cards error:', error.message);
+        FlashCardsLog.error('Batch restore public cards error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to restore public cards' });
       }
     });
@@ -707,7 +708,7 @@ class EntriesRouter extends BaseRouter {
           .status(200)
           .json({ status: 'success', message: 'Public card removed from your study set' });
       } catch (error) {
-        console.error('Remove public card error:', error.message);
+        FlashCardsLog.error('Remove public card error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to remove public card' });
       }
     });
@@ -728,7 +729,7 @@ class EntriesRouter extends BaseRouter {
           .status(200)
           .json({ status: 'success', message: 'Public card restored to your study set' });
       } catch (error) {
-        console.error('Restore public card error:', error.message);
+        FlashCardsLog.error('Restore public card error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to restore public card' });
       }
     });
@@ -745,7 +746,7 @@ class EntriesRouter extends BaseRouter {
         const options = await entriesService.getFlashcardOptions(req.params.flashcardId);
         return res.status(200).json({ status: 'success', options });
       } catch (error) {
-        console.error('Get options error:', error.message);
+        FlashCardsLog.error('Get options error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to fetch options' });
       }
     });
@@ -770,7 +771,7 @@ class EntriesRouter extends BaseRouter {
           flashcard,
         });
       } catch (error) {
-        console.error('Get flashcard error:', error.message);
+        FlashCardsLog.error('Get flashcard error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to fetch flashcard' });
       }
     });
@@ -823,7 +824,7 @@ class EntriesRouter extends BaseRouter {
           flashcard: updated,
         });
       } catch (error) {
-        console.error('Update entry error:', error.message);
+        FlashCardsLog.error('Update entry error:', error.message);
         if (error.statusCode === 400) {
           return res.status(400).json({ status: 'error', message: error.message });
         }
@@ -858,7 +859,7 @@ class EntriesRouter extends BaseRouter {
           message: 'Entry deleted successfully',
         });
       } catch (error) {
-        console.error('Delete entry error:', error.message);
+        FlashCardsLog.error('Delete entry error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to delete entry' });
       }
     });
@@ -897,7 +898,7 @@ class EntriesRouter extends BaseRouter {
           skipped: flashcardIds.length - updated,
         });
       } catch (error) {
-        console.error('Visibility batch error:', error.message);
+        FlashCardsLog.error('Visibility batch error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to update visibility' });
       }
     });
@@ -959,7 +960,7 @@ class EntriesRouter extends BaseRouter {
           unknownUsernames,
         });
       } catch (error) {
-        console.error('Batch share error:', error.message);
+        FlashCardsLog.error('Batch share error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to share flashcards' });
       }
     });
@@ -1007,7 +1008,7 @@ class EntriesRouter extends BaseRouter {
           share,
         });
       } catch (error) {
-        console.error('Share error:', error.message);
+        FlashCardsLog.error('Share error:', error.message);
         return res.status(400).json({ status: 'error', message: error.message });
       }
     });
@@ -1049,7 +1050,7 @@ class EntriesRouter extends BaseRouter {
           message: 'Share revoked successfully',
         });
       } catch (error) {
-        console.error('Revoke error:', error.message);
+        FlashCardsLog.error('Revoke error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to revoke share' });
       }
     });
@@ -1079,7 +1080,7 @@ class EntriesRouter extends BaseRouter {
           share,
         });
       } catch (error) {
-        console.error('Accept share error:', error.message);
+        FlashCardsLog.error('Accept share error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to accept share' });
       }
     });
@@ -1110,7 +1111,7 @@ class EntriesRouter extends BaseRouter {
           share,
         });
       } catch (error) {
-        console.error('Reject share error:', error.message);
+        FlashCardsLog.error('Reject share error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to reject share' });
       }
     });
@@ -1133,7 +1134,7 @@ class EntriesRouter extends BaseRouter {
           shares,
         });
       } catch (error) {
-        console.error('Get pending shares error:', error.message);
+        FlashCardsLog.error('Get pending shares error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to fetch pending shares' });
       }
     });
@@ -1156,7 +1157,7 @@ class EntriesRouter extends BaseRouter {
           shares,
         });
       } catch (error) {
-        console.error('Get accepted shares error:', error.message);
+        FlashCardsLog.error('Get accepted shares error:', error.message);
         return res
           .status(500)
           .json({ status: 'error', message: 'Failed to fetch accepted shares' });
@@ -1181,7 +1182,7 @@ class EntriesRouter extends BaseRouter {
           shares,
         });
       } catch (error) {
-        console.error('Get owned shares error:', error.message);
+        FlashCardsLog.error('Get owned shares error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to fetch owned shares' });
       }
     });
@@ -1203,7 +1204,7 @@ class EntriesRouter extends BaseRouter {
           classes,
         });
       } catch (error) {
-        console.error('Get classes error:', error.message);
+        FlashCardsLog.error('Get classes error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to fetch classes' });
       }
     });
@@ -1225,7 +1226,7 @@ class EntriesRouter extends BaseRouter {
           lessons,
         });
       } catch (error) {
-        console.error('Get lessons error:', error.message);
+        FlashCardsLog.error('Get lessons error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to fetch lessons' });
       }
     });
@@ -1249,7 +1250,7 @@ class EntriesRouter extends BaseRouter {
           categories,
         });
       } catch (error) {
-        console.error('Get categories error:', error.message);
+        FlashCardsLog.error('Get categories error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to fetch categories' });
       }
     });
@@ -1276,7 +1277,7 @@ class EntriesRouter extends BaseRouter {
           lessons,
         });
       } catch (error) {
-        console.error('Get lessons for class error:', error.message);
+        FlashCardsLog.error('Get lessons for class error:', error.message);
         return res
           .status(500)
           .json({ status: 'error', message: 'Failed to fetch lessons for class' });

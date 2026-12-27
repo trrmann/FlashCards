@@ -5,6 +5,7 @@
  * FlashCards parts: the password confirmation, the session, and the post-login page.
  */
 
+import { FlashCardsLog } from '../flashCardsLog.mjs';
 import express from 'express';
 import { BaseRouter } from './baseRouter.mjs';
 import { userSettingsService } from '../auth/userSettingsService.mjs';
@@ -188,10 +189,10 @@ class AuthRouter extends BaseRouter {
     router.post('/logout', async (req, res) => {
       await BaseRouter.identity(req)
         .logout(req)
-        .catch((error) => console.error('IAM logout error:', error.message));
+        .catch((error) => FlashCardsLog.error('IAM logout error:', error.message));
       req.session.destroy((err) => {
         if (err) {
-          console.error('Logout error:', err.message);
+          FlashCardsLog.error('Logout error:', err.message);
           return res.status(500).json({ status: 'error', message: 'Logout failed' });
         }
         return res.status(200).json({ status: 'success', message: 'Logged out successfully' });

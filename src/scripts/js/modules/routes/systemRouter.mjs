@@ -3,6 +3,7 @@
  * Handles system-level operations like initial setup and health checks
  */
 
+import { FlashCardsLog } from '../flashCardsLog.mjs';
 import express from 'express';
 import { BaseRouter } from './baseRouter.mjs';
 import { IdentityGateway } from '../identity/identityGateway.mjs';
@@ -35,7 +36,7 @@ class SystemRouter extends BaseRouter {
           message: userCount === 0 ? 'System needs initial setup' : 'System is ready',
         });
       } catch (error) {
-        console.error('Setup status check error:', error.message);
+        FlashCardsLog.error('Setup status check error:', error.message);
         return res.status(500).json({
           status: 'error',
           message: 'Failed to check setup status',
@@ -159,7 +160,7 @@ class SystemRouter extends BaseRouter {
           tables: tableStatus,
         });
       } catch (error) {
-        console.error('Database status error:', error.message);
+        FlashCardsLog.error('Database status error:', error.message);
         return res.status(500).json({
           status: 'error',
           message: 'Failed to check database status',
@@ -179,7 +180,7 @@ class SystemRouter extends BaseRouter {
           warning,
         });
       } catch (error) {
-        console.error('Database expiration warning error:', error.message);
+        FlashCardsLog.error('Database expiration warning error:', error.message);
         return res.status(500).json({
           status: 'error',
           message: 'Failed to get expiration warning',

@@ -23,6 +23,7 @@
  * by local development or preview.
  */
 
+import { FlashCardsLog } from './flashCardsLog.mjs';
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -146,6 +147,9 @@ export class Server {
     this.app.locals.identity = this.identity;
     this.app.locals.userEvents = this.userEvents;
 
+    // Only production reads the queue settings: a local environment never writes to the production logging service.
+    FlashCardsLog.install({ env: this.isProduction ? process.env : {} });
+
     this.logStartupInfo();
     this.configureMiddleware();
     this.registerPageRoutes();
@@ -164,18 +168,20 @@ export class Server {
 
   /** Log the startup banner with the environment settings. */
   logStartupInfo() {
-    console.log('═══════════════════════════════════════════════════════════');
-    console.log('🚀 FlashCards Server Starting');
-    console.log(`   NODE_ENV: ${this.env}`);
-    console.log(`   PORT: ${this.port}`);
-    console.log(
+    FlashCardsLog.info('═══════════════════════════════════════════════════════════');
+    FlashCardsLog.info('🚀 FlashCards Server Starting');
+    FlashCardsLog.info(`   NODE_ENV: ${this.env}`);
+    FlashCardsLog.info(`   PORT: ${this.port}`);
+    FlashCardsLog.info(
       `   Cookie Security: ${this.isProduction ? 'SECURE (HTTPS only)' : 'INSECURE (HTTP)'}`
     );
-    console.log('   Session Store: PostgreSQL (connect-pg-simple)');
-    console.log(`   Identity: ${this.identity.mode}`);
+    FlashCardsLog.info('   Session Store: PostgreSQL (connect-pg-simple)');
+    FlashCardsLog.info(`   Identity: ${this.identity.mode}`);
     const { host, database, readOnly, user } = this.database.config;
-    console.log(`   Database: ${host}/${database} as ${user}${readOnly ? ' (READ-ONLY)' : ''}`);
-    console.log('═══════════════════════════════════════════════════════════');
+    FlashCardsLog.info(
+      `   Database: ${host}/${database} as ${user}${readOnly ? ' (READ-ONLY)' : ''}`
+    );
+    FlashCardsLog.info('═══════════════════════════════════════════════════════════');
   }
 
   /**
@@ -194,7 +200,7 @@ export class Server {
         // Pruning deletes expired sessions; a read-only database refuses that.
         pruneSessionInterval: this.database.config.readOnly ? false : undefined,
         errorLog: (error) => {
-          console.error('❌ Session store error:', error.message);
+          FlashCardsLog.error('❌ Session store error:', error.message);
         },
       }),
       secret: process.env.SESSION_SECRET || 'flashcards-dev-secret-change-in-production',
@@ -232,7 +238,7 @@ export class Server {
     }
 
     const sessionConfig = this.buildSessionConfig();
-    console.log(
+    FlashCardsLog.info(
       `✅ Session Config: secure=${sessionConfig.cookie.secure}, sameSite=${sessionConfig.cookie.sameSite}`
     );
     this.app.use(session(sessionConfig));
@@ -301,7 +307,7 @@ export class Server {
           this.siteData.setName('');
         }
       } catch (error) {
-        console.error('Error fetching user info:', error.message);
+        FlashCardsLog.error('Error fetching user info:', error.message);
         res.locals.fullName = '';
         res.locals.isAdmin = false;
       }
@@ -346,7 +352,7 @@ export class Server {
         userCount = await this.identity.countUsers();
         needsSetup = userCount === 0;
       } catch (error) {
-        console.error('Error checking user count:', error);
+        FlashCardsLog.error('Error checking user count:', error);
         // If we can't check, assume setup is not needed
         needsSetup = false;
       }
@@ -446,7 +452,7 @@ export class Server {
         if (res.statusCode === 200) {
           this.userEvents
             .pull()
-            .catch((error) => console.error('User data clean-up deferred:', error.message));
+            .catch((error) => FlashCardsLog.error('User data clean-up deferred:', error.message));
         }
       });
       next();
@@ -478,7 +484,7 @@ export class Server {
     try {
       await this.database.query('GRANT USAGE ON SCHEMA public TO current_user');
     } catch (error) {
-      console.warn('Unable to grant public schema usage:', error.message);
+      FlashCardsLog.warn('Unable to grant public schema usage:', error.message);
     }
 
     if (this.database.config.readOnly) {
@@ -498,7 +504,7 @@ export class Server {
         throw new Error(`Read-only database is missing ${table}; it cannot be created read-only`);
       }
     }
-    console.log('🔒 Read-only database: schema present, bootstrap skipped');
+    FlashCardsLog.info('🔒 Read-only database: schema present, bootstrap skipped');
   }
 
   /**
@@ -510,14 +516,14 @@ export class Server {
       try {
         await this.initializeDatabase();
         this.ready = true;
-        console.log('✅ FlashCards ready');
+        FlashCardsLog.info('✅ FlashCards ready');
         // A read-only server writes nothing, so it leaves the IAM's notices for production.
         if (!this.database.config.readOnly) {
           this.userEvents.start();
         }
         return;
       } catch (error) {
-        console.error(
+        FlashCardsLog.error(
           `❌ FlashCards not ready (round ${round}): ${error.message}. Retrying in ${this.startupRetryMs} ms`
         );
         await PostgresDatabase.sleep(this.startupRetryMs);
@@ -540,7 +546,7 @@ export class Server {
     await new Promise((resolve) => {
       this.httpServer = this.app.listen(this.port, resolve);
     });
-    console.log(`Server running in ${this.env} mode on port ${this.port} (starting)`);
+    FlashCardsLog.info(`Server running in ${this.env} mode on port ${this.port} (starting)`);
     await this.prepare();
     return this.httpServer;
   }
@@ -549,9 +555,9 @@ export class Server {
   stopOnSignal() {
     for (const signal of ['SIGTERM', 'SIGINT']) {
       process.once(signal, () => {
-        console.log(`Stopping: ${signal} received`);
+        FlashCardsLog.info(`Stopping: ${signal} received`);
         this.stop()
-          .catch((error) => console.error('Stopping failed:', error.message))
+          .catch((error) => FlashCardsLog.error('Stopping failed:', error.message))
           .finally(() => process.exit(0));
       });
     }
@@ -569,16 +575,18 @@ export class Server {
       });
       this.httpServer = null;
     }
-    console.log('Stopping: connections closed');
+    FlashCardsLog.info('Stopping: connections closed');
     await this.userEvents.stop();
-    console.log('Stopping: notices done');
+    FlashCardsLog.info('Stopping: notices done');
     // With a working copy the sessions die with this instance: end their sign-ins, so nobody stays listed.
     await this.identity.stop({ endSignIns: Boolean(this.workingCopy) });
-    console.log('Stopping: identity done');
+    FlashCardsLog.info('Stopping: identity done');
     // Send what is left and stop the copy's database, then close the pool.
     await this.workingCopy?.stop();
-    console.log('Stopping: data sent');
+    FlashCardsLog.info('Stopping: data sent');
     await this.database.close();
+    // Last: what is still waiting is sent, or written to the console.
+    await FlashCardsLog.stop();
   }
 }
 

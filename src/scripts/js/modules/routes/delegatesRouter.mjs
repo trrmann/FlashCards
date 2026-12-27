@@ -1,5 +1,6 @@
 /** /api/delegates: the signed-in user decides who may manage their cards. */
 
+import { FlashCardsLog } from '../flashCardsLog.mjs';
 import express from 'express';
 import { BaseRouter } from './baseRouter.mjs';
 import { delegationService } from '../auth/delegationService.mjs';
@@ -23,7 +24,7 @@ export class DelegatesRouter extends BaseRouter {
         if (error.statusCode) {
           return res.status(error.statusCode).json({ status: 'error', message: error.message });
         }
-        console.error('Delegates error:', error.message);
+        FlashCardsLog.error('Delegates error:', error.message);
         return res.status(500).json({ status: 'error', message: 'Failed to manage access' });
       }
     };

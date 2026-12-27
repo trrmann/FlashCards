@@ -5,6 +5,7 @@
  * Supports filtering by class/category/lesson with wildcard support
  */
 
+import { FlashCardsLog } from '../flashCardsLog.mjs';
 import { flashCardsDb } from '../db/flashCardsDatabase.mjs';
 import { FlashCardsStatements } from '../db/flashCardsStatements.mjs';
 
@@ -236,7 +237,7 @@ class PracticeService {
       queryParams
     );
 
-    console.log(`[DEBUG] getDueCardsForToday - Result count: ${result.rows.length}`);
+    FlashCardsLog.info(`[DEBUG] getDueCardsForToday - Result count: ${result.rows.length}`);
 
     return result.rows;
   }
@@ -362,9 +363,7 @@ class PracticeService {
    * @returns {Promise<array|object>} Array of shuffled options OR {insufficientOptions: true, diagnostic: {...}}
    */
   async generateMultipleChoiceOptions(userId, correctCard, optionCount = 4) {
-    console.log(
-      `[DEBUG] generateMultipleChoiceOptions - Card: ${correctCard.question.substring(0, 40)}..., Class: ${correctCard.class}, Category: ${correctCard.category}`
-    );
+    FlashCardsLog.info(`[DEBUG] generateMultipleChoiceOptions - Card: ${correctCard.id}`);
 
     // Typed questions provide their own option sets.
     const typed = await this.buildTypedOptions(correctCard);
@@ -462,7 +461,7 @@ class PracticeService {
         options.push({ text: row.answer, isCorrect: false });
       });
 
-      console.log(
+      FlashCardsLog.info(
         `[DEBUG] generateMultipleChoiceOptions - Found ${wrongAnswersResult.rows.length} wrong answers (Standard mode)`
       );
     } else {
@@ -487,13 +486,13 @@ class PracticeService {
 
       options.push({ text: 'None of the above', isCorrect: true, isNoneOfAbove: true });
 
-      console.log(
+      FlashCardsLog.info(
         `[DEBUG] generateMultipleChoiceOptions - Found ${wrongAnswersResult.rows.length} wrong answers (None of above mode)`
       );
     }
 
     // Check if we have at least 2 options (1 correct + 1 wrong)
-    console.log(
+    FlashCardsLog.info(
       `[DEBUG] generateMultipleChoiceOptions - Total options: ${options.length}, Returning: ${options.length >= 2 ? 'options' : 'diagnostic (insufficient)'}`
     );
     if (options.length < 2) {
@@ -609,7 +608,7 @@ class PracticeService {
     // Update difficulty score in background (non-blocking)
     // This allows difficulty to adapt automatically as users practice
     this.updateDifficultyScore(flashcardId, userId).catch((error) => {
-      console.error('Warning: Failed to update difficulty score:', error.message);
+      FlashCardsLog.error('Warning: Failed to update difficulty score:', error.message);
       // Non-critical, don't fail the entire operation
     });
 
@@ -654,7 +653,7 @@ class PracticeService {
     );
     const currentAttemptNumber = currentAttemptCount + 1;
 
-    console.log(
+    FlashCardsLog.info(
       `[recordPracticeAttemptWithSession] Card: ${flashcardId}, Attempt: ${currentAttemptNumber}/${totalAttemptsNeeded}, IsCorrect: ${isCorrect}`
     );
 
@@ -668,9 +667,11 @@ class PracticeService {
         isCorrect,
         responseTimeMs
       );
-      console.log(`[trackSessionAttempt] Success - recorded attempt ${currentAttemptNumber}`);
+      FlashCardsLog.info(
+        `[trackSessionAttempt] Success - recorded attempt ${currentAttemptNumber}`
+      );
     } catch (error) {
-      console.error('[trackSessionAttempt] Error:', error.message);
+      FlashCardsLog.error('[trackSessionAttempt] Error:', error.message);
       throw error;
     }
 
@@ -713,17 +714,19 @@ class PracticeService {
           cardCategory,
         ]
       );
-      console.log(
-        `[practice_history] Success - recorded with id: ${historyResult.rows[0]?.id}, filter: class=${cardClass}, lesson=${cardLesson}, category=${cardCategory}`
+      FlashCardsLog.info(
+        `[practice_history] Success - recorded with id: ${historyResult.rows[0]?.id}`
       );
     } catch (error) {
-      console.error('[practice_history] Error:', error.message);
+      FlashCardsLog.error('[practice_history] Error:', error.message);
       throw error;
     }
 
     // Check if all repetitions complete
     const needsMoreAttempts = currentAttemptNumber < totalAttemptsNeeded;
-    console.log(`[recordPracticeAttemptWithSession] NeedsMoreAttempts: ${needsMoreAttempts}`);
+    FlashCardsLog.info(
+      `[recordPracticeAttemptWithSession] NeedsMoreAttempts: ${needsMoreAttempts}`
+    );
 
     // Update attempt counts EVERY time (not just when complete)
     // This ensures times_correct and times_incorrect are tracked per attempt
@@ -757,7 +760,7 @@ class PracticeService {
         const sessionCorrect = parseInt(sessionStats.session_correct) || 0;
         const sessionIncorrect = parseInt(sessionStats.session_incorrect) || 0;
 
-        console.log(
+        FlashCardsLog.info(
           `[recordPracticeAttemptWithSession] Session complete: correct=${sessionCorrect}, incorrect=${sessionIncorrect}`
         );
 
@@ -766,13 +769,13 @@ class PracticeService {
           // All correct - promote to next box (unless already at Box 3)
           if (newBox < 3) {
             newBox += 1;
-            console.log(
+            FlashCardsLog.info(
               `[recordPracticeAttemptWithSession] Promoting card from Box ${newBox - 1} to Box ${newBox}`
             );
           }
         } else if (sessionIncorrect > 0) {
           // Any incorrect - demote back to Box 1
-          console.log(
+          FlashCardsLog.info(
             `[recordPracticeAttemptWithSession] Demoting card to Box 1 (had ${sessionIncorrect} incorrect)`
           );
           newBox = 1;
@@ -792,7 +795,7 @@ class PracticeService {
           flashcardId,
           userId,
         ]);
-        console.log(
+        FlashCardsLog.info(
           `[recordPracticeAttemptWithSession] Session complete update: correct=${newTimesCorrect}, incorrect=${newTimesIncorrect}, box=${newBox}`
         );
       } else {
@@ -803,7 +806,7 @@ class PracticeService {
           flashcardId,
           userId,
         ]);
-        console.log(
+        FlashCardsLog.info(
           `[recordPracticeAttemptWithSession] Mid-session update: correct=${newTimesCorrect}, incorrect=${newTimesIncorrect}`
         );
       }
@@ -889,11 +892,6 @@ class PracticeService {
 
     const filterClause = filterConditions.length > 0 ? 'AND ' + filterConditions.join(' AND ') : '';
 
-    console.log(
-      `[DEBUG] getProgressStats - Filters: class=${filters.class}, lesson=${filters.lesson}, category=${filters.category}`,
-      `Filter SQL: ${filterClause}`
-    );
-
     // Count cards in each box with filters applied
     const boxCountsResult = await this.database.query(
       this.constructor.queries.select_box_counts_template.replace(
@@ -916,7 +914,7 @@ class PracticeService {
       }
     });
 
-    console.log(
+    FlashCardsLog.info(
       `[DEBUG] getProgressStats - Box counts: box1=${boxCounts.box1}, box2=${boxCounts.box2}, box3=${boxCounts.box3}`
     );
 
@@ -1301,7 +1299,7 @@ class PracticeService {
         changed: newScore !== oldScore,
       };
     } catch (error) {
-      console.error('Error updating difficulty score:', error);
+      FlashCardsLog.error('Error updating difficulty score:', error);
       return { error: error.message };
     }
   }
@@ -1342,7 +1340,7 @@ class PracticeService {
 
       return updates;
     } catch (error) {
-      console.error('Error in batch update:', error);
+      FlashCardsLog.error('Error in batch update:', error);
       return [{ error: error.message }];
     }
   }
@@ -1362,7 +1360,7 @@ class PracticeService {
 
       return result.rows[0];
     } catch (error) {
-      console.error('Error getting difficulty stats:', error);
+      FlashCardsLog.error('Error getting difficulty stats:', error);
       return { error: error.message };
     }
   }

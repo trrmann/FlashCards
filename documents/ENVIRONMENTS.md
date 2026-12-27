@@ -33,3 +33,15 @@ make production HTTP APIs read-only.
 Local variable names and safe defaults are listed in `.env.example`. Production
 secrets and provider connection values must remain in Render's environment
 settings. Never copy their values into this document or commit them.
+
+## Logging through the queue (task-460)
+
+Without these, FlashCards writes its lines to the console, as before. Production only; other environments ignore
+them. Before they are set, the `flashcards` log source must be registered in logging and the service account granted
+the rights below.
+
+| Variable                    | Value                                                                                       |
+| --------------------------- | ------------------------------------------------------------------------------------------- |
+| `QUEUE_URL`                 | the request queue's address                                                                 |
+| `IAM_SERVICE_TOKEN_QUEUE`   | token with `queue.send.logging` (secret)                                                    |
+| `IAM_SERVICE_TOKEN_LOGGING` | token with `logging.entries.write.flashcards` and `logging.audit.write.flashcards` (secret) |
