@@ -64,15 +64,15 @@ Full reference: [API_ENDPOINTS.md](./API_ENDPOINTS.md).
 
 Despite the folder name, these are the domain services:
 
-| Service               | Responsibility                                                                                                 |
-| --------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `validationService`   | bcrypt hash/compare (10 rounds); username, email, and password rules                                           |
-| `userAuthService`     | Users, roles (`admin`), visibility, storage limit, last page, delete-user cascade                              |
-| `entriesService`      | Card CRUD, media blocks, options, storage usage, public cards, sharing, metadata                               |
-| `practiceService`     | Leitner scheduling, option generation, session repetitions, stats, dashboard, difficulty                       |
-| `organizationService` | IAM: organizations, members, groups, group roles, platform admins, app access (with their authorization rules) |
-| `backupService`       | Full-dataset export/import (upsert) across IAM and app tables                                                  |
-| `mediaArchiveService` | Media ZIP build/parse (`media/<media_id>.<ext>`), manifest                                                     |
+| Service               | Responsibility                                                                                                                                                                                                                                                                                                                                                                          |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `validationService`   | bcrypt hash/compare (10 rounds); username, email, and password rules                                                                                                                                                                                                                                                                                                                    |
+| `userAuthService`     | Users, roles (`admin`), visibility, storage limit, last page, delete-user cascade                                                                                                                                                                                                                                                                                                       |
+| `entriesService`      | Card CRUD, media blocks, options, storage usage, public cards, sharing, metadata                                                                                                                                                                                                                                                                                                        |
+| `practiceService`     | Leitner scheduling, option generation, session repetitions, stats, dashboard, difficulty                                                                                                                                                                                                                                                                                                |
+| `organizationService` | IAM: organizations, members, groups, group roles, platform admins, app access (with their authorization rules)                                                                                                                                                                                                                                                                          |
+| `backupService`       | Full-dataset export/import (upsert) across IAM and app tables. Recovery-service owns backup and restore (rule 8, task-421). Released: this service still serves the admin download/import. Built on branch `feat/fc421-s4`, unreleased: part routes for recovery (`flashCardsBackupPart`, `backupPartRouter`, flag off); the users part still calls IAM's `/v1/admin/backup` until then |
+| `mediaArchiveService` | Media ZIP build/parse (`media/<media_id>.<ext>`), manifest                                                                                                                                                                                                                                                                                                                              |
 
 Each service loads its SQL as a static `queries` map, read from a named-query file in `src/scripts/sql/`.
 
@@ -138,6 +138,8 @@ Two linked files at every point: a data JSON plus a media ZIP keyed by `media_id
 - User level: `/api/entries/export` + `/export/media` → `/api/entries/import` (upsert by question text).
 - Admin level: `/api/admin/backup/download` + `/download-media` → `/api/admin/backup/import`
   (upsert by primary key; roles/rights matched by name; users matched by username/email and their ids remapped).
+  Scheduled backups and restores belong to recovery-service (task-421): its calling side is released (recovery v0.15.1),
+  FlashCards' part routes are built on `feat/fc421-s4` and not released, so these admin routes remain the way until then.
 
 ## Security notes (current state)
 
