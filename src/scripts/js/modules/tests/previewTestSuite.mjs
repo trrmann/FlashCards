@@ -118,7 +118,7 @@ export class PreviewTestSuite {
     for (const endpoint of this.config.endpoints) {
       const url = `${this.config.baseURL}${endpoint.path}`;
       try {
-        const response = await fetch(url, { timeout: this.config.timeout });
+        const response = await fetch(url, { signal: AbortSignal.timeout(this.config.timeout) });
         if (response.ok) {
           this.results.addTest(`Endpoint: ${endpoint.name}`, 'PASS');
         } else {
@@ -185,7 +185,7 @@ export class PreviewTestSuite {
       const url = `${this.config.baseURL}${endpoint.path}`;
 
       try {
-        const response = await fetch(url);
+        const response = await fetch(url, { signal: AbortSignal.timeout(this.config.timeout) });
         const html = await response.text();
 
         const result = await this.htmlValidator.validateString(html);
