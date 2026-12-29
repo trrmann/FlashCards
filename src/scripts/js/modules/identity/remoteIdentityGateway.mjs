@@ -15,6 +15,7 @@ import express from 'express';
 import { IamClient, IamClientError, WebIdentity } from 'platform-iam/client';
 import { DelayTolerantIdentity } from 'platform-framework/identity';
 import { IdentityGateway, IdentityError } from './identityGateway.mjs';
+import { IdentityBackupPartModel } from '../models/identityBackupPartModel.mjs';
 
 /** A small time-limited cache. */
 /** A cache whose entries expire after a time to live. */
@@ -86,8 +87,17 @@ export class RemoteIdentityGateway extends IdentityGateway {
    * @param {string} [options.clientSecret]
    * @param {IamClient} [options.client] - A ready client (tests)
    * @param {typeof fetch} [options.fetch] - Sends the IAM calls instead of the global fetch (a SealedFetch on Render, task-474)
+   * @param {object} [options.env] - FLASHCARDS_IAM_BACKUP_PART=true takes backups' identity part from the IAM's
+   *   part route (task-421 step 4; off by default)
    */
-  constructor({ baseUrl, appKey = IdentityGateway.APP_KEY, clientSecret, client, fetch } = {}) {
+  constructor({
+    baseUrl,
+    appKey = IdentityGateway.APP_KEY,
+    clientSecret,
+    client,
+    fetch,
+    env = process.env,
+  } = {}) {
     super();
     this.client =
       client || RemoteIdentityGateway.buildClient({ baseUrl, appKey, clientSecret, fetch });
@@ -96,6 +106,10 @@ export class RemoteIdentityGateway extends IdentityGateway {
     // Sealed (fetch given): IAM allows only sign-in and access paths there, so no wake ping.
     this.web = new WebIdentity({ client: this.client, appKey, wake: !fetch });
     this.baseUrl = baseUrl;
+    this.backupPart =
+      String(env.FLASHCARDS_IAM_BACKUP_PART ?? '').toLowerCase() === 'true'
+        ? new IdentityBackupPartModel({ client: this.client })
+        : null;
     this.me = new ExpiringCache(this.constructor.CACHE_TTL_MS);
     this.display = new ExpiringCache(this.constructor.CACHE_TTL_MS);
     this.hasUsers = false;
@@ -483,6 +497,9 @@ export class RemoteIdentityGateway extends IdentityGateway {
 
   /** Export the identity data, as the service account or as the signed-in user. */
   async exportIdentity(req) {
+    if (this.backupPart) {
+      return this.withBackupToken(req, (token) => this.backupPart.exportPart(token));
+    }
     if (req.serviceAccount) {
       return this.web.exportIdentityAsService(req);
     }
@@ -491,13 +508,25 @@ export class RemoteIdentityGateway extends IdentityGateway {
 
   /** @returns {Promise<{imported, warnings, user_id_map}>} */
   async importIdentity(req, identity) {
-    const result = req.serviceAccount
-      ? await this.web.importIdentityAsService(req, identity)
-      : await this.asUser(req, (token) => this.client.importIdentity(token, identity));
+    let result;
+    if (this.backupPart) {
+      result = await this.withBackupToken(req, (token) =>
+        this.backupPart.applyPart(token, identity)
+      );
+    } else {
+      result = req.serviceAccount
+        ? await this.web.importIdentityAsService(req, identity)
+        : await this.asUser(req, (token) => this.client.importIdentity(token, identity));
+    }
     // A restore can change anyone's account and rights.
     this.me.clear();
     this.display.clear();
     return result;
+  }
+
+  /** Run `call` with the service account's app token, else as the signed-in user. */
+  withBackupToken(req, call) {
+    return req.serviceAccount ? call(IdentityGateway.appTokenOf(req)) : this.asUser(req, call);
   }
 
   // ----- Organizations, groups, platform admins, app access (/api/iam) -----

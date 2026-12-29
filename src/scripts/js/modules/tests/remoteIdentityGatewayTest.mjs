@@ -38,6 +38,18 @@ class FakeIamClient {
     return this.invoke('lookupUser', username);
   }
 
+  call(method, path, options) {
+    return this.invoke('call', method, path, options);
+  }
+
+  exportIdentity(token) {
+    return this.invoke('exportIdentity', token);
+  }
+
+  importIdentity(token, identity) {
+    return this.invoke('importIdentity', token, identity);
+  }
+
   callRaw(method, path, options) {
     return this.invoke('callRaw', method, path, options);
   }
@@ -232,6 +244,8 @@ export class RemoteIdentityGatewayTest {
       ['GET', '/users/count'],
       ['GET', '/users/lookup?username=x'],
       ['GET', '/admin/backup'],
+      ['GET', '/backup/part'],
+      ['POST', '/backup/part/apply'],
       ['PUT', '/me/password'],
       ['GET', '/organizationsX'],
     ];
@@ -284,12 +298,93 @@ export class RemoteIdentityGatewayTest {
     );
   }
 
+  async checkBackupPartOff() {
+    console.log('\nIdentity backup part: flag off');
+    const client = new FakeIamClient();
+    const gateway = new RemoteIdentityGateway({ client, env: {} });
+    client.behavior.exportIdentity = async () => ({ identity: { data: {} } });
+    client.behavior.importIdentity = async () => ({ imported: {} });
+    const req = this.constructor.request({ userId: 'u1', iamTokens: { access_token: 'a' } });
+    await gateway.exportIdentity(req);
+    await gateway.importIdentity(req, { data: {} });
+    this.check(
+      'backup and restore use /admin/backup as before, never the part route',
+      client.count('exportIdentity') === 1 &&
+        client.count('importIdentity') === 1 &&
+        client.count('call') === 0
+    );
+  }
+
+  async checkBackupPartOn() {
+    console.log('\nIdentity backup part: flag on');
+    const client = new FakeIamClient();
+    const gateway = new RemoteIdentityGateway({
+      client,
+      env: { FLASHCARDS_IAM_BACKUP_PART: 'true' },
+    });
+    const sent = [];
+    client.behavior.call = async (method, path, { token, body }) => {
+      sent.push({ method, path, token, body });
+      if (token === 'old') {
+        throw new IamClientError(401, 'expired');
+      }
+      return method === 'GET'
+        ? { status: 'success', part: { format: 'iam-1', data: {} } }
+        : { status: 'success', imported: {}, warnings: [], user_id_map: { a: 'b' } };
+    };
+    client.behavior.refresh = async () => ({
+      tokens: { access_token: 'new', refresh_token: 'r2' },
+    });
+    const req = this.constructor.request({
+      userId: 'u1',
+      iamTokens: { access_token: 'old', refresh_token: 'r1' },
+    });
+    const part = await gateway.exportIdentity(req);
+    this.check(
+      'a backup reads GET /backup/part, refreshing an expired token once',
+      part.format === 'iam-1' &&
+        client.count('refresh') === 1 &&
+        sent.at(-1).path === '/backup/part' &&
+        sent.at(-1).token === 'new'
+    );
+    const result = await gateway.importIdentity(req, part);
+    this.check(
+      'a restore posts { part } to /backup/part/apply and keeps the user id map',
+      sent.at(-1).method === 'POST' &&
+        sent.at(-1).path === '/backup/part/apply' &&
+        sent.at(-1).body.part === part &&
+        result.user_id_map.a === 'b'
+    );
+    const service = {
+      session: {},
+      serviceAccount: {},
+      headers: { authorization: 'Bearer iamsa_test' },
+      get: (name) => (name.toLowerCase() === 'authorization' ? 'Bearer iamsa_test' : undefined),
+    };
+    await gateway.exportIdentity(service);
+    this.check('a service account sends its app token', sent.at(-1).token === 'iamsa_test');
+
+    client.behavior.call = async () => ({ status: 'success' });
+    const empty = await RemoteIdentityGatewayTest.errorOf(gateway.exportIdentity(req));
+    this.check('an answer without a part fails the backup', empty?.status === 502);
+    client.behavior.call = async () => {
+      throw new IamClientError(404, 'Not found');
+    };
+    const off = await RemoteIdentityGatewayTest.errorOf(gateway.exportIdentity(req));
+    this.check(
+      'with the IAM flag off the backup fails, with no fallback to /admin/backup',
+      off?.status === 404 && client.count('exportIdentity') === 0
+    );
+  }
+
   async execute() {
     console.log('RemoteIdentityGateway test (stand-in IAM client)\n');
     await this.checkRefresh();
     await this.checkCaching();
     await this.checkPassThroughAllowlist();
     await this.checkErrors();
+    await this.checkBackupPartOff();
+    await this.checkBackupPartOn();
     console.log(`\n${this.passed}/${this.passed + this.failed} checks passed`);
     return this.failed === 0;
   }
