@@ -33,6 +33,7 @@
     "test:design-parity": "node --test src/scripts/js/modules/tests/designParityTest.mjs",
     "test:domain": "node --test src/scripts/js/modules/tests/domainEntitiesTest.mjs",
     "test:views": "node --test src/scripts/js/modules/tests/viewsCompileTest.mjs",
+    "test:site-data": "node --test --test-force-exit src/scripts/js/modules/tests/siteDataTest.mjs",
     "test:api-docs": "node --test --test-force-exit src/scripts/js/modules/tests/apiDocsTest.mjs",
     "test:labels": "src/scripts/sh/local-db.sh run node src/scripts/js/modules/tests/labelsTest.mjs",
     "test:delegation": "src/scripts/sh/local-db.sh run node src/scripts/js/modules/tests/delegationTest.mjs",

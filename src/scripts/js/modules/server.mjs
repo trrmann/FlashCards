@@ -134,7 +134,6 @@ export class Server {
     this.maintenanceNotice = maintenanceNotice;
     this.ready = false;
     this.stopping = false;
-    this.siteData = new appSiteData();
     this.identity = identity ?? this.constructor.createIdentity(this.env);
     // Card lists show owners' names, looked up through the same gateway.
     entriesService.identityService = this.identity;
@@ -282,8 +281,9 @@ export class Server {
    * Middleware: populate res.locals and site data with the session user's info.
    */
   async userContextMiddleware(req, res, next) {
-    // Expose shared site data to all views (page routers rely on this).
-    res.locals.siteData = this.siteData;
+    // Site data for this request only, so one person's name never shows on another's page.
+    const siteData = new appSiteData();
+    res.locals.siteData = siteData;
 
     if (req.session.userId) {
       res.locals.userId = req.session.userId;
@@ -294,11 +294,11 @@ export class Server {
         if (user) {
           res.locals.fullName = user.full_name || '';
           res.locals.isAdmin = user.is_admin;
-          this.siteData.setName(user.full_name || '');
+          siteData.setName(user.full_name || '');
         } else {
           res.locals.fullName = '';
           res.locals.isAdmin = false;
-          this.siteData.setName('');
+          siteData.setName('');
         }
       } catch (error) {
         console.error('Error fetching user info:', error.message);
@@ -310,7 +310,7 @@ export class Server {
       res.locals.fullName = '';
       res.locals.isLoggedIn = false;
       res.locals.isAdmin = false;
-      this.siteData.setName('');
+      siteData.setName('');
     }
     next();
   }
@@ -318,24 +318,27 @@ export class Server {
   /** Register the page routes. */
   registerPageRoutes() {
     const app = this.app;
-    const siteData = this.siteData;
 
     app.get('/', async (req, res) => {
+      const { siteData } = res.locals;
       siteData.setTitle('Home');
       res.render('home', { siteData });
     });
 
     app.get('/quiz', async (req, res) => {
+      const { siteData } = res.locals;
       siteData.setTitle('Quiz');
       res.render('quiz', { siteData });
     });
 
     app.get('/entries', async (req, res) => {
+      const { siteData } = res.locals;
       siteData.setTitle('Entries');
       res.render('entries', { siteData, isLoggedIn: !!req.session.userId });
     });
 
     app.get('/login', async (req, res) => {
+      const { siteData } = res.locals;
       siteData.setTitle('Login');
 
       let needsSetup;
@@ -359,6 +362,7 @@ export class Server {
     });
 
     app.get('/profile', async (req, res) => {
+      const { siteData } = res.locals;
       siteData.setTitle('Profile');
       // The domain MFA switch is for domain admins.
       const mfaSwitch =
@@ -374,16 +378,19 @@ export class Server {
 
     // MFA at sign-in: a code (mode=verify), or setting it up when it is required (mode=enroll).
     app.get('/mfa', async (req, res) => {
+      const { siteData } = res.locals;
       siteData.setTitle('Two-factor authentication');
       res.render('mfa', { siteData, mode: req.query.mode === 'enroll' ? 'enroll' : 'verify' });
     });
 
     app.get('/organizations', async (req, res) => {
+      const { siteData } = res.locals;
       siteData.setTitle('Organizations');
       res.render('organizations', { siteData, currentUserId: req.session.userId || '' });
     });
 
     app.get('/logout', async (req, res) => {
+      const { siteData } = res.locals;
       siteData.setTitle('Logout');
       res.render('logout', { siteData });
     });
