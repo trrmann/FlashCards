@@ -5,4 +5,5 @@
 - Fix: `userContextMiddleware` creates the site data for each request; the page routes use `res.locals.siteData`.
 - Check: `npm run test:site-data`. No schema, configuration or API change.
 - Rollback: release the previous version (v0.13.0).
-- Release: not released.
+- Release: v0.13.1 on 2026-12-28 22:14 ET, standing "Activate" approval (owner). Platform backup first. Health 200, login
+  page 200, anonymous entries 401. Signed-in checks with both Claude logins passed (login, entries, admin users, logout).
