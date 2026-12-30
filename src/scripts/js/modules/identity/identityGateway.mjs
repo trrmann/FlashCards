@@ -122,6 +122,14 @@ export class IdentityGateway {
   }
 
   /**
+   * The verifier of capabilities made for this application (backup part routes).
+   * @returns {import('platform-framework/capability').CapabilityVerifier}
+   */
+  capabilityVerifier() {
+    throw new Error(`${this.constructor.name} must define capabilityVerifier`);
+  }
+
+  /**
    * Whether the request may back up ('export') or restore ('import') the identity part: a service account
    * holding identity.backup.<direction> (checked into req.serviceAccount by the route), else a platform admin.
    */

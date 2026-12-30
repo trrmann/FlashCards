@@ -1,6 +1,6 @@
 # FlashCards: identity part of a backup from the IAM's part route (task-421 step 4): on branch, not released
 
-- Branch: `feat/fc421-identity-part` (from main at v0.13.1). No version bump, merge or deploy.
+- Branch: `feat/fc421-consumers` (was `feat/fc421-identity-part`; from main at v0.13.1). No version bump, merge or deploy.
 - Change: with `FLASHCARDS_IAM_BACKUP_PART=true`, `/api/admin/backup/*` reads and restores the users part through
   `GET /v1/backup/part` and `POST /v1/backup/part/apply` (`IdentityBackupPartModel`) instead of the IAM's
   `/v1/admin/backup`. Same callers, rights, timeouts and data; the 4.0 file format does not change. Default off.

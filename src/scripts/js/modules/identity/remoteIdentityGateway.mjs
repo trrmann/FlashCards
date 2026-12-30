@@ -13,6 +13,7 @@
 
 import express from 'express';
 import { IamClient, IamClientError, WebIdentity } from 'platform-iam/client';
+import { CapabilityVerifier } from 'platform-framework/capability';
 import { DelayTolerantIdentity } from 'platform-framework/identity';
 import { IdentityGateway, IdentityError } from './identityGateway.mjs';
 import { IdentityBackupPartModel } from '../models/identityBackupPartModel.mjs';
@@ -113,6 +114,7 @@ export class RemoteIdentityGateway extends IdentityGateway {
     this.me = new ExpiringCache(this.constructor.CACHE_TTL_MS);
     this.display = new ExpiringCache(this.constructor.CACHE_TTL_MS);
     this.hasUsers = false;
+    this.verifier = null;
     this.waits = new DelayTolerantIdentity();
   }
 
@@ -484,6 +486,15 @@ export class RemoteIdentityGateway extends IdentityGateway {
   /** The IAM service checks the token for FlashCards. */
   checkAppToken(req, rights) {
     return this.web.checkAppToken(req, rights);
+  }
+
+  /** Checks capabilities made for this application, with IAM's published keys (fetched when first needed). */
+  capabilityVerifier() {
+    this.verifier ??= new CapabilityVerifier({
+      audience: this.client.appKey,
+      fetchKeys: async () => (await this.client.capabilityKeys()).keys,
+    });
+    return this.verifier;
   }
 
   /** Whether the signed-in user is a platform administrator. */
