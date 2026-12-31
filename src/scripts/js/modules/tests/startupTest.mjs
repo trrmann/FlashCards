@@ -9,6 +9,7 @@
  */
 
 import fs from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
 import { TcpRelay, PostgresDatabase } from 'platform-master-data';
 import { MaintenanceNotice } from 'platform-framework/maintenance';
@@ -90,18 +91,56 @@ export class StartupTest extends LocalTestCase {
     return null;
   }
 
+  /** The address of a listening server. */
+  static baseOf(server) {
+    return `http://127.0.0.1:${server.httpServer.address().port}`;
+  }
+
+  /** The address of a server that is starting, as soon as it listens. */
+  static async baseWhenListening(server) {
+    for (let i = 0; i < 100 && !server.httpServer; i += 1) {
+      await this.sleep(50);
+    }
+    return this.baseOf(server);
+  }
+
+  /** A port already in use must fail start-up, not leave a server that is not listening. */
+  async checkBusyPort() {
+    console.log('\nBusy port');
+    const holder = net.createServer();
+    await new Promise((resolve) => {
+      holder.listen(0, resolve);
+    });
+    const server = new Server({
+      env: 'development',
+      port: holder.address().port,
+      database: new FlashCardsDatabase({ ...this.database.config }),
+      identity: this.gateway(),
+    });
+    let failure = null;
+    try {
+      await server.start();
+    } catch (error) {
+      failure = error;
+    } finally {
+      await server.stop();
+      await new Promise((resolve) => {
+        holder.close(resolve);
+      });
+    }
+    this.check('start-up fails on a port in use', failure?.code === 'EADDRINUSE');
+  }
+
   async checkLateDatabase() {
     console.log('Database comes up after FlashCards');
-    const port = await TcpRelay.freePort();
     const dbPort = await TcpRelay.freePort();
-    const base = `http://127.0.0.1:${port}`;
     const relay = new TcpRelay({
       targetHost: this.database.config.host,
       targetPort: this.database.config.port,
     });
     const server = new Server({
       env: 'development',
-      port,
+      port: 0,
       identity: this.gateway(),
       ...this.relayedAdapters(dbPort),
       connectOptions: { maxWaitMs: 1500, baseDelayMs: 100, maxDelayMs: 300 },
@@ -109,6 +148,7 @@ export class StartupTest extends LocalTestCase {
     });
     try {
       const starting = server.start();
+      const base = await this.constructor.baseWhenListening(server);
       const health = await this.constructor.getWhenListening(`${base}/api/health`);
       const body = await health?.json();
       this.check(
@@ -162,18 +202,17 @@ export class StartupTest extends LocalTestCase {
   /** Working copy (task-476): loaded after the schema, guarded, stopped with the server; the copy itself is platform-master-data's. */
   async checkWorkingCopy() {
     console.log('\nWorking copy');
-    const port = await TcpRelay.freePort();
-    const base = `http://127.0.0.1:${port}`;
     const copy = new StandInCopy();
     const server = new Server({
       env: 'development',
-      port,
+      port: 0,
       database: new FlashCardsDatabase({ ...this.database.config }),
       identity: this.gateway(),
       workingCopy: copy,
     });
     try {
       await server.start();
+      const base = StartupTest.baseOf(server);
       this.check(
         'the copy is loaded once the schema exists, and guards the routes',
         copy.events.join() === 'guard,load' && server.ready
@@ -207,11 +246,9 @@ export class StartupTest extends LocalTestCase {
   /** Planned maintenance (change control): the notice is served and every page loads its banner. */
   async checkMaintenanceNotice() {
     console.log('\nMaintenance notice');
-    const port = await TcpRelay.freePort();
-    const base = `http://127.0.0.1:${port}`;
     const server = new Server({
       env: 'development',
-      port,
+      port: 0,
       database: new FlashCardsDatabase({ ...this.database.config }),
       identity: this.gateway(),
       maintenanceNotice: new MaintenanceNotice({
@@ -221,6 +258,7 @@ export class StartupTest extends LocalTestCase {
     });
     try {
       await server.start();
+      const base = StartupTest.baseOf(server);
       const notice = await (await fetch(`${base}/maintenance/notice.json`)).json();
       this.check(
         'the notice is served',
@@ -263,15 +301,14 @@ export class StartupTest extends LocalTestCase {
 
   async checkReadOnlyServer() {
     console.log('\nRead-only server');
-    const port = await TcpRelay.freePort();
-    const base = `http://127.0.0.1:${port}`;
     const database = new FlashCardsDatabase({ ...this.database.config, readOnly: true });
     await this.registerUser('ro_reader');
     const q = LocalTestCase.testQueries;
     const sessionsBefore = (await this.database.query(q.count_sessions)).rows[0].count;
-    const server = new Server({ env: 'preview', port, database, identity: this.gateway() });
+    const server = new Server({ env: 'preview', port: 0, database, identity: this.gateway() });
     try {
       await server.start();
+      const base = StartupTest.baseOf(server);
       this.check('starts on a read-only database (bootstrap skipped)', server.ready);
       this.check('/api/health answers 200', (await fetch(`${base}/api/health`)).status === 200);
       this.check('/login page answers 200', (await fetch(`${base}/login`)).status === 200);
@@ -480,6 +517,7 @@ export class StartupTest extends LocalTestCase {
       await this.checkLateDatabase();
       this.checkDatabaseTargetGuard();
       await this.checkReadOnlyServer();
+      await this.checkBusyPort();
       await this.checkWorkingCopy();
       await this.checkMaintenanceNotice();
       this.checkIdentityEnvironmentRouting();

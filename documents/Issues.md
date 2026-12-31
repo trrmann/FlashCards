@@ -12,6 +12,13 @@
 
 ## high pri
 
+- [x] **`test:startup` failed now and then with `ERR_SERVER_NOT_RUNNING` in the "Read-only server" case.**
+      **Resolved:** `Server.start()` ignored the listen error that Express 5 passes to the `listen` callback, so a
+      server whose port was taken carried on and failed only at `close()`. `start()` now rejects with that error, and the
+      startup tests let the operating system choose the server's port (`port: 0`) instead of picking a free one before
+      the database work. Verified 2026-12-30: the new busy-port check fails with `ERR_SERVER_NOT_RUNNING` on the old
+      `server.mjs` and passes with the fix; `test:startup` passed five times in a row (35/35).
+
 - [ ] **Post-beta recovery step:** After the first beta, complete this project's recovery assessment and applicable
       verification under the [shared standard](/usr/local/share/ai-skills/standards/PLATFORM_PROJECT_STANDARDS.md#phased-implementation-plan-and-exit-criteria).
       Reuse valid existing evidence and coordinate the recovery work recorded below.

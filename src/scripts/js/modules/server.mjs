@@ -548,12 +548,23 @@ export class Server {
     }
     // With a working copy no session outlives an instance: end what the one before left, however it stopped.
     await this.identity.start({ endLeftovers: Boolean(this.workingCopy) });
-    await new Promise((resolve) => {
-      this.httpServer = this.app.listen(this.port, resolve);
-    });
+    this.httpServer = await this.listen();
     console.log(`Server running in ${this.env} mode on port ${this.port} (starting)`);
     await this.prepare();
     return this.httpServer;
+  }
+
+  /**
+   * Listen on the port. Express hands a listen error (the port is in use) to the callback, so it is rejected here
+   * instead of letting start-up carry on with a server that is not listening.
+   * @returns {Promise<import('http').Server>}
+   */
+  listen() {
+    return new Promise((resolve, reject) => {
+      const httpServer = this.app.listen(this.port, (error) =>
+        error ? reject(error) : resolve(httpServer)
+      );
+    });
   }
 
   /** Render stops an instance with SIGTERM: send the changes still waiting, then stop. */
